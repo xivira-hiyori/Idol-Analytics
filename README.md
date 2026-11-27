@@ -76,3 +76,9 @@ Buka browser dan akses http://127.0.0.1:5000.
 ⚠️ Disclaimer
 Proyek ini dibuat untuk tujuan edukasi dan analisis pribadi. 
 Harap gunakan secara bijak dan patuhi Ketentuan Layanan (Terms of Service) TikTok.
+
+## Catatan Deployment (Docker / Render)
+
+- **Sinkronisasi Versi Playwright:** Versi `playwright` di `requirements.txt` dikunci ke `1.48.0` agar sesuai dengan binary Chromium bawaan base image `mcr.microsoft.com/playwright/python:v1.48.0-noble`.
+- **Fallback Follower Scraper:** Pengambilan jumlah *followers* menggunakan *lightweight HTTP request* terlebih dahulu untuk menghemat RAM container, dengan *fallback* ke Headless Chromium (`--no-sandbox`, `--disable-dev-shm-usage`).
+- **Penyimpanan Data:** Pada layanan *free tier* seperti Render, direktori `data_history/` bersifat sementara (*ephemeral*) dan akan kembali ke kondisi awal saat *container restart*.
