@@ -1,6 +1,7 @@
 # Menggunakan image resmi Playwright Python yang sudah berisi Chromium
 FROM mcr.microsoft.com/playwright/python:v1.48.0-noble
 
+ENV PYTHONUNBUFFERED=1
 # Set folder kerja di dalam container
 WORKDIR /app
 
