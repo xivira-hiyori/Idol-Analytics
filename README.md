@@ -1,6 +1,8 @@
 # 🌸 Takaneko Analytics
-<img width="959" height="477" alt="image" src="https://github.com/user-attachments/assets/b497c5ca-e753-4ea4-9c06-90972d804979" />
-<img width="959" height="471" alt="image" src="https://github.com/user-attachments/assets/c48929a1-5084-4a32-b62c-fa1a46d3deff" />
+<img width="959" height="472" alt="Screenshot 2026-11-28 061808" src="https://github.com/user-attachments/assets/74d032b8-777e-4ae1-809c-470e42860bc6" />
+
+<img width="959" height="475" alt="Screenshot 2026-11-28 061827" src="https://github.com/user-attachments/assets/88cee6dd-5382-4352-8c84-4add481ae561" />
+
 
 
 
