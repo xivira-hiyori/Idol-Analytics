@@ -1,14 +1,277 @@
 let appConfig = null;
 let currentAccount = null;
 let currentVideos = [];
+let currentDashboardData = null;
 let currentPage = 1;
 let pageSize = 5;
 let charts = { views: null, er: null, followers: null };
+let currentLang = localStorage.getItem("takaneko_lang") || "id";
+
+const TRANSLATIONS = {
+    id: {
+        sidebar_members: "Daftar Member & Grup",
+        sidebar_custom: "Cek Username Lain",
+        sidebar_limit: "Tarik Video Historis:",
+        btn_refresh: "✨ Tarik & Perbarui Data",
+        status_unsynced: "Belum ada data tersimpan",
+        status_updated: "Terakhir diperbarui:",
+        kpi_followers: "Followers Tercatat",
+        kpi_followers_wait: "Menunggu sinkronisasi",
+        kpi_days_recorded: "{n} hari terekam",
+        kpi_avg_views: "Rata-rata Views / Video",
+        kpi_views_max: "Views Tertinggi",
+        kpi_views_max_sub: "Pada rentang video ditarik",
+        kpi_er: "Engagement Rate",
+        kpi_er_sub: "(Likes+Komen+Share) / Views",
+        insight_best_day: "Hari Upload Terbaik",
+        insight_best_day_sub: "Rata-rata {n} views",
+        insight_growth: "Pertumbuhan Follower",
+        insight_growth_sub: "Dibanding hari sebelumnya",
+        insight_viral: "Video Viral Outlier",
+        insight_viral_count: "{n} Video",
+        chart_views_title: "📈 Pergerakan Views Video (Beberapa Minggu Terakhir)",
+        chart_views_sub: "Batang pink menunjukkan views tiap video; garis ungu menunjukkan tren rata-rata (Moving Average).",
+        chart_er_title: "💌 Tren Engagement Rate (%)",
+        chart_er_sub: "Interaksi penggemar per tayangan",
+        chart_fol_title: "📅 Riwayat Follower Harian",
+        chart_fol_sub: "Tercatat setiap klik tombol perbarui",
+        table_title: "🎀 Rincian Video Terakhir",
+        table_sub: "Klik tombol buka untuk melihat video asli di TikTok",
+        sort_newest: "Urutkan: Terbaru",
+        sort_views: "Urutkan: Views Tertinggi",
+        sort_er: "Urutkan: Engagement Tertinggi",
+        th_date: "Tanggal",
+        th_caption: "Caption Video",
+        th_views: "Views",
+        th_likes: "Likes",
+        th_comments: "Komen",
+        th_action: "Aksi",
+        btn_open: "Buka ↗",
+        page_prev: "◀ Sebelumnya",
+        page_next: "Selanjutnya ▶",
+        page_info: "Menampilkan {start}–{end} dari {total} video",
+        page_empty: "Menampilkan 0 dari 0 video",
+        empty_table: 'Belum ada data video. Klik tombol <strong>"✨ Tarik & Perbarui Data"</strong> 🌸',
+        loading_msg: "Menarik {limit} video dari @{user}...",
+        loading_sub: "Proses ini memakan waktu 5–15 detik tergantung jumlah video.",
+        toast_success: "✨ Data @{user} berhasil diperbarui!",
+        toast_empty_user: "Masukkan username TikTok terlebih dahulu.",
+        toast_conn_err: "Terjadi kesalahan koneksi ke server.",
+        trend_initial: "Data periode awal",
+        trend_vs_prev: "vs video sebelumnya",
+        days: {
+            "Senin": "Senin", "Selasa": "Selasa", "Rabu": "Rabu",
+            "Kamis": "Kamis", "Jumat": "Jumat", "Sabtu": "Sabtu", "Minggu": "Minggu"
+        }
+    },
+    en: {
+        sidebar_members: "Members & Group",
+        sidebar_custom: "Check Other Username",
+        sidebar_limit: "Fetch Historical Videos:",
+        btn_refresh: "✨ Fetch & Update Data",
+        status_unsynced: "No saved data yet",
+        status_updated: "Last updated:",
+        kpi_followers: "Recorded Followers",
+        kpi_followers_wait: "Waiting for sync",
+        kpi_days_recorded: "{n} days recorded",
+        kpi_avg_views: "Average Views / Video",
+        kpi_views_max: "Highest Views",
+        kpi_views_max_sub: "Within fetched video range",
+        kpi_er: "Engagement Rate",
+        kpi_er_sub: "(Likes+Comments+Shares) / Views",
+        insight_best_day: "Best Upload Day",
+        insight_best_day_sub: "Average {n} views",
+        insight_growth: "Follower Growth",
+        insight_growth_sub: "Compared to previous day",
+        insight_viral: "Viral Outlier Videos",
+        insight_viral_count: "{n} Videos",
+        chart_views_title: "📈 Video Views Trend (Recent Weeks)",
+        chart_views_sub: "Pink bars show views per video; purple line shows the 5-video Moving Average.",
+        chart_er_title: "💌 Engagement Rate Trend (%)",
+        chart_er_sub: "Fan interaction per view",
+        chart_fol_title: "📅 Daily Follower History",
+        chart_fol_sub: "Recorded on each update click",
+        table_title: "🎀 Recent Videos Breakdown",
+        table_sub: "Click Open to watch the original video on TikTok",
+        sort_newest: "Sort: Newest",
+        sort_views: "Sort: Highest Views",
+        sort_er: "Sort: Highest Engagement",
+        th_date: "Date",
+        th_caption: "Video Caption",
+        th_views: "Views",
+        th_likes: "Likes",
+        th_comments: "Comments",
+        th_action: "Action",
+        btn_open: "Open ↗",
+        page_prev: "◀ Previous",
+        page_next: "Next ▶",
+        page_info: "Showing {start}–{end} of {total} videos",
+        page_empty: "Showing 0 of 0 videos",
+        empty_table: 'No video data yet. Click <strong>"✨ Fetch & Update Data"</strong> 🌸',
+        loading_msg: "Fetching {limit} videos from @{user}...",
+        loading_sub: "This process takes 5–15 seconds depending on video count.",
+        toast_success: "✨ @{user} data updated successfully!",
+        toast_empty_user: "Please enter a TikTok username first.",
+        toast_conn_err: "Connection error to the server.",
+        trend_initial: "Initial period data",
+        trend_vs_prev: "vs previous videos",
+        days: {
+            "Senin": "Monday", "Selasa": "Tuesday", "Rabu": "Wednesday",
+            "Kamis": "Thursday", "Jumat": "Friday", "Sabtu": "Saturday", "Minggu": "Sunday"
+        }
+    },
+    ja: {
+        sidebar_members: "メンバー・グループ一覧",
+        sidebar_custom: "他のユーザーを検索",
+        sidebar_limit: "取得する動画数:",
+        btn_refresh: "✨ データを取得・更新",
+        status_unsynced: "保存データなし",
+        status_updated: "最終更新:",
+        kpi_followers: "フォロワー数",
+        kpi_followers_wait: "同期待ち",
+        kpi_days_recorded: "{n}日分の記録",
+        kpi_avg_views: "平均再生数 / 動画",
+        kpi_views_max: "最高再生数",
+        kpi_views_max_sub: "取得した動画期間内",
+        kpi_er: "エンゲージメント率",
+        kpi_er_sub: "(いいね+コメント+シェア) / 再生数",
+        insight_best_day: "ベスト投稿曜日",
+        insight_best_day_sub: "平均 {n} 回再生",
+        insight_growth: "フォロワー増減",
+        insight_growth_sub: "前回記録との比較",
+        insight_viral: "バズ動画 (平均1.8倍以上)",
+        insight_viral_count: "{n} 本",
+        chart_views_title: "📈 動画再生数の推移（直近数週間）",
+        chart_views_sub: "ピンクの棒グラフは各動画の再生数、紫の線は移動平均（5本）を示します。",
+        chart_er_title: "💌 エンゲージメント率の推移 (%)",
+        chart_er_sub: "再生あたりのファン反応率",
+        chart_fol_title: "📅 日別フォロワー履歴",
+        chart_fol_sub: "更新ボタンを押すたびに記録",
+        table_title: "🎀 最新動画の詳細一覧",
+        table_sub: "「開く」をクリックするとTikTokで元の動画を視聴できます",
+        sort_newest: "並び替え: 新着順",
+        sort_views: "並び替え: 再生数順",
+        sort_er: "並び替え: エンゲージメント順",
+        th_date: "投稿日",
+        th_caption: "動画キャプション",
+        th_views: "再生数",
+        th_likes: "いいね",
+        th_comments: "コメント",
+        th_action: "操作",
+        btn_open: "開く ↗",
+        page_prev: "◀ 前へ",
+        page_next: "次へ ▶",
+        page_info: "{total}本中 {start}–{end}本を表示",
+        page_empty: "0本中 0本を表示",
+        empty_table: '動画データがありません。左の<strong>「✨ データを取得・更新」</strong>をクリックしてください 🌸',
+        loading_msg: "@{user} から {limit} 本の動画を取得中...",
+        loading_sub: "動画数に応じて5〜15秒ほどかかります。",
+        toast_success: "✨ @{user} のデータを更新しました！",
+        toast_empty_user: "TikTokのユーザー名を入力してください。",
+        toast_conn_err: "サーバーとの接続エラーが発生しました。",
+        trend_initial: "初期データ",
+        trend_vs_prev: "過去の動画比",
+        days: {
+            "Senin": "月曜日", "Selasa": "火曜日", "Rabu": "水曜日",
+            "Kamis": "木曜日", "Jumat": "金曜日", "Sabtu": "土曜日", "Minggu": "日曜日"
+        }
+    }
+};
+
+function t(key, vars = {}) {
+    const dict = TRANSLATIONS[currentLang] || TRANSLATIONS.id;
+    let text = dict[key] || TRANSLATIONS.id[key] || key;
+    Object.keys(vars).forEach(k => {
+        text = text.replace(`{${k}}`, vars[k]);
+    });
+    return text;
+}
 
 document.addEventListener("DOMContentLoaded", async () => {
+    const langSelect = document.getElementById("langSelect");
+    if (langSelect) {
+        langSelect.value = currentLang;
+        langSelect.addEventListener("change", (e) => {
+            currentLang = e.target.value;
+            localStorage.setItem("takaneko_lang", currentLang);
+            applyStaticTranslations();
+            if (currentDashboardData) renderDashboard(currentDashboardData);
+        });
+    }
+    applyStaticTranslations();
     await initApp();
     setupEventListeners();
 });
+
+function applyStaticTranslations() {
+    const labels = document.querySelectorAll(".sidebar .section-label");
+    if (labels[0]) labels[0].textContent = t("sidebar_members");
+    if (labels[1]) labels[1].textContent = t("sidebar_custom");
+
+    const limitLabel = document.querySelector('label[for="videoLimit"]');
+    if (limitLabel) {
+        const val = document.getElementById("limitVal")?.textContent || "30";
+        limitLabel.innerHTML = `${t("sidebar_limit")} <strong id="limitVal">${val}</strong>`;
+    }
+
+    const refreshBtn = document.getElementById("refreshBtn");
+    if (refreshBtn) refreshBtn.textContent = t("btn_refresh");
+
+    const kpiLabels = document.querySelectorAll(".kpi-label");
+    if (kpiLabels[0]) kpiLabels[0].textContent = t("kpi_followers");
+    if (kpiLabels[1]) kpiLabels[1].textContent = t("kpi_avg_views");
+    if (kpiLabels[2]) kpiLabels[2].textContent = t("kpi_views_max");
+    if (kpiLabels[3]) kpiLabels[3].textContent = t("kpi_er");
+    if (kpiLabels[4]) kpiLabels[4].textContent = t("insight_best_day");
+    if (kpiLabels[5]) kpiLabels[5].textContent = t("insight_growth");
+    if (kpiLabels[6]) kpiLabels[6].textContent = t("insight_viral");
+
+    const kpiSubs = document.querySelectorAll(".kpi-grid:first-of-type .kpi-sub");
+    if (kpiSubs[2]) kpiSubs[2].textContent = t("kpi_views_max_sub");
+    if (kpiSubs[3]) kpiSubs[3].textContent = t("kpi_er_sub");
+
+    const insightSubs = document.querySelectorAll(".kpi-grid:nth-of-type(2) .kpi-sub");
+    if (insightSubs[1]) insightSubs[1].textContent = t("insight_growth_sub");
+
+    const chartHeaders = document.querySelectorAll(".charts-grid .card-header");
+    if (chartHeaders[0]) {
+        chartHeaders[0].querySelector("h3").textContent = t("chart_views_title");
+        chartHeaders[0].querySelector("p").textContent = t("chart_views_sub");
+    }
+    if (chartHeaders[1]) {
+        chartHeaders[1].querySelector("h3").textContent = t("chart_er_title");
+        chartHeaders[1].querySelector("p").textContent = t("chart_er_sub");
+    }
+    if (chartHeaders[2]) {
+        chartHeaders[2].querySelector("h3").textContent = t("chart_fol_title");
+        chartHeaders[2].querySelector("p").textContent = t("chart_fol_sub");
+    }
+
+    const tableHeader = document.querySelector(".table-header");
+    if (tableHeader) {
+        tableHeader.querySelector("h3").textContent = t("table_title");
+        tableHeader.querySelector("p").textContent = t("table_sub");
+    }
+
+    const sortOpts = document.querySelectorAll("#sortSelect option");
+    if (sortOpts[0]) sortOpts[0].textContent = t("sort_newest");
+    if (sortOpts[1]) sortOpts[1].textContent = t("sort_views");
+    if (sortOpts[2]) sortOpts[2].textContent = t("sort_er");
+
+    const ths = document.querySelectorAll("thead th");
+    if (ths[0]) ths[0].textContent = t("th_date");
+    if (ths[1]) ths[1].textContent = t("th_caption");
+    if (ths[2]) ths[2].textContent = t("th_views");
+    if (ths[3]) ths[3].textContent = t("th_likes");
+    if (ths[4]) ths[4].textContent = t("th_comments");
+    if (ths[6]) ths[6].textContent = t("th_action");
+
+    document.getElementById("prevPageBtn").textContent = t("page_prev");
+    document.getElementById("nextPageBtn").textContent = t("page_next");
+
+    const loadingSub = document.querySelector("#loadingOverlay p");
+    if (loadingSub) loadingSub.textContent = t("loading_sub");
+}
 
 function escapeHTML(str) {
     const div = document.createElement("div");
@@ -76,14 +339,14 @@ async function selectAccount(acc) {
 
 function setupEventListeners() {
     const limitSlider = document.getElementById("videoLimit");
-    const limitVal = document.getElementById("limitVal");
     limitSlider.addEventListener("input", () => {
-        limitVal.textContent = limitSlider.value;
+        const limitVal = document.getElementById("limitVal");
+        if (limitVal) limitVal.textContent = limitSlider.value;
     });
 
     document.getElementById("customGoBtn").addEventListener("click", () => {
         const raw = document.getElementById("customUsername").value.trim().replace(/^@/, "");
-        if (!raw) return showToast("Masukkan username TikTok terlebih dahulu.");
+        if (!raw) return showToast(t("toast_empty_user"));
         selectAccount({ name: raw, username: raw, badge: "Custom Account", icon: "🔍", color: "#ff6b9e" });
     });
 
@@ -120,7 +383,7 @@ async function triggerScrape() {
     if (!currentAccount) return;
     const limit = parseInt(document.getElementById("videoLimit").value, 10);
 
-    toggleLoading(true, `Menarik ${limit} video dari @${currentAccount.username}...`);
+    toggleLoading(true, t("loading_msg", { limit, user: currentAccount.username }));
 
     try {
         const res = await fetch("/api/scrape", {
@@ -131,19 +394,20 @@ async function triggerScrape() {
         const json = await res.json();
 
         if (!res.ok || json.status !== "ok") {
-            showToast(json.message || "Gagal mengambil data.");
+            showToast(json.message || t("toast_conn_err"));
         } else {
             renderDashboard(json.data);
-            showToast(`✨ Data @${currentAccount.username} berhasil diperbarui!`);
+            showToast(t("toast_success", { user: currentAccount.username }));
         }
     } catch (err) {
-        showToast("Terjadi kesalahan koneksi ke server lokal.");
+        showToast(t("toast_conn_err"));
     } finally {
         toggleLoading(false);
     }
 }
 
 function renderDashboard(data) {
+    currentDashboardData = data;
     const videos = data.videos || [];
     const snapshots = data.daily_snapshots || [];
     currentVideos = videos;
@@ -153,10 +417,10 @@ function renderDashboard(data) {
     const statusText = document.getElementById("lastUpdatedText");
     if (data.last_updated) {
         dot.classList.add("online");
-        statusText.textContent = `Terakhir diperbarui: ${data.last_updated}`;
+        statusText.textContent = `${t("status_updated")} ${data.last_updated}`;
     } else {
         dot.classList.remove("online");
-        statusText.textContent = "Belum ada data tersimpan";
+        statusText.textContent = t("status_unsynced");
     }
 
     if (videos.length === 0) {
@@ -174,7 +438,7 @@ function renderDashboard(data) {
     const avgEr = (videos.reduce((acc, v) => acc + v.er, 0) / videos.length).toFixed(2);
 
     const mid = Math.floor(videos.length / 2);
-    let trendHtml = "Data periode awal";
+    let trendHtml = t("trend_initial");
     if (mid > 0) {
         const oldAvg = videos.slice(0, mid).reduce((a, b) => a + b.views, 0) / mid;
         const newAvg = videos.slice(mid).reduce((a, b) => a + b.views, 0) / (videos.length - mid);
@@ -182,67 +446,52 @@ function renderDashboard(data) {
             const pct = (((newAvg - oldAvg) / oldAvg) * 100).toFixed(1);
             const cls = pct >= 0 ? "trend-up" : "trend-down";
             const sign = pct >= 0 ? "+" : "";
-            trendHtml = `<span class="${cls}">${sign}${pct}%</span> vs video sebelumnya`;
+            trendHtml = `<span class="${cls}">${sign}${pct}%</span> ${t("trend_vs_prev")}`;
         }
     }
 
     document.getElementById("kpiFollowers").textContent = followers > 0 ? followers.toLocaleString("id-ID") : "N/A";
-    document.getElementById("kpiFollowerDelta").textContent = `${snapshots.length} hari terekam`;
-    document.getElementById("kpiAvgViews").textContent = avgViews.toLocaleString("id-ID");
-    document.getElementById("kpiViewsTrend").innerHTML = trendHtml;
-    document.getElementById("kpiMaxViews").textContent = maxViews.toLocaleString("id-ID");
-    document.getElementById("kpiAvgEr").textContent = `${avgEr}%`;
-    document.getElementById("kpiFollowers").textContent = followers > 0 ? followers.toLocaleString("id-ID") : "N/A";
-    document.getElementById("kpiFollowerDelta").textContent = `${snapshots.length} hari terekam`;
+    document.getElementById("kpiFollowerDelta").textContent = t("kpi_days_recorded", { n: snapshots.length });
     document.getElementById("kpiAvgViews").textContent = avgViews.toLocaleString("id-ID");
     document.getElementById("kpiViewsTrend").innerHTML = trendHtml;
     document.getElementById("kpiMaxViews").textContent = maxViews.toLocaleString("id-ID");
     document.getElementById("kpiAvgEr").textContent = `${avgEr}%`;
 
-    // --- TAMBAHKAN DI SINI ---
     const insights = data.insights || {};
-    document.getElementById("insightBestDay").textContent = insights.best_upload_day || "-";
-    document.getElementById("insightBestDayViews").textContent = `Rata-rata ${(insights.best_day_avg_views || 0).toLocaleString("id-ID")} views`;
+    const dayMap = TRANSLATIONS[currentLang]?.days || {};
+    const rawDay = insights.best_upload_day || "-";
+    document.getElementById("insightBestDay").textContent = dayMap[rawDay] || rawDay;
+    document.getElementById("insightBestDayViews").textContent = t("insight_best_day_sub", {
+        n: (insights.best_day_avg_views || 0).toLocaleString("id-ID")
+    });
 
     const delta = insights.follower_delta || 0;
     const deltaEl = document.getElementById("insightFollowerDelta");
     deltaEl.textContent = delta > 0 ? `+${delta.toLocaleString("id-ID")}` : delta.toLocaleString("id-ID");
     deltaEl.className = delta >= 0 ? "kpi-value trend-up" : "kpi-value trend-down";
 
-    document.getElementById("insightViralCount").textContent = `${insights.viral_count || 0} Video`;
+    document.getElementById("insightViralCount").textContent = t("insight_viral_count", { n: insights.viral_count || 0 });
     document.getElementById("insightTopVideo").textContent = insights.top_video_title || "-";
-    // -------------------------
 
-    renderCharts(videos, snapshots);
-    renderVideoTable(videos);
     renderCharts(videos, snapshots);
     renderVideoTable(videos);
 }
 
 function resetKPIs() {
     document.getElementById("kpiFollowers").textContent = "-";
-    document.getElementById("kpiFollowerDelta").textContent = "Menunggu sinkronisasi";
-    document.getElementById("kpiAvgViews").textContent = "-";
-    document.getElementById("kpiViewsTrend").textContent = "-";
-    document.getElementById("kpiMaxViews").textContent = "-";
-    document.getElementById("kpiAvgEr").textContent = "-";
-    function resetKPIs() {
-    document.getElementById("kpiFollowers").textContent = "-";
-    document.getElementById("kpiFollowerDelta").textContent = "Menunggu sinkronisasi";
+    document.getElementById("kpiFollowerDelta").textContent = t("kpi_followers_wait");
     document.getElementById("kpiAvgViews").textContent = "-";
     document.getElementById("kpiViewsTrend").textContent = "-";
     document.getElementById("kpiMaxViews").textContent = "-";
     document.getElementById("kpiAvgEr").textContent = "-";
 
-    // --- TAMBAHKAN DI SINI ---
     document.getElementById("insightBestDay").textContent = "-";
-    document.getElementById("insightBestDayViews").textContent = "Rata-rata 0 views";
+    document.getElementById("insightBestDayViews").textContent = t("insight_best_day_sub", { n: 0 });
     const deltaEl = document.getElementById("insightFollowerDelta");
     deltaEl.textContent = "0";
     deltaEl.className = "kpi-value";
-    document.getElementById("insightViralCount").textContent = "0 Video";
+    document.getElementById("insightViralCount").textContent = t("insight_viral_count", { n: 0 });
     document.getElementById("insightTopVideo").textContent = "-";
-}
 }
 
 function destroyCharts() {
@@ -262,6 +511,12 @@ function renderCharts(videos, snapshots) {
     const movingAvgs = videos.map(v => v.moving_avg);
     const erValues = videos.map(v => v.er);
 
+    const chartLabels = {
+        id: { avg: "Tren Rata-rata (5 Video)", views: "Views per Video", er: "Engagement Rate (%)", fol: "Jumlah Follower" },
+        en: { avg: "5-Video Moving Average", views: "Views per Video", er: "Engagement Rate (%)", fol: "Follower Count" },
+        ja: { avg: "移動平均 (5本)", views: "動画ごとの再生数", er: "エンゲージメント率 (%)", fol: "フォロワー数" }
+    }[currentLang];
+
     const ctxViews = document.getElementById("viewsChart").getContext("2d");
     charts.views = new Chart(ctxViews, {
         type: "bar",
@@ -270,7 +525,7 @@ function renderCharts(videos, snapshots) {
             datasets: [
                 {
                     type: "line",
-                    label: "Tren Rata-rata (5 Video)",
+                    label: chartLabels.avg,
                     data: movingAvgs,
                     borderColor: "#9b87f5",
                     backgroundColor: "#9b87f5",
@@ -280,7 +535,7 @@ function renderCharts(videos, snapshots) {
                 },
                 {
                     type: "bar",
-                    label: "Views per Video",
+                    label: chartLabels.views,
                     data: viewCounts,
                     backgroundColor: "rgba(255, 107, 158, 0.65)",
                     borderColor: "#ff6b9e",
@@ -313,7 +568,7 @@ function renderCharts(videos, snapshots) {
         data: {
             labels,
             datasets: [{
-                label: "Engagement Rate (%)",
+                label: chartLabels.er,
                 data: erValues,
                 borderColor: "#ff6b9e",
                 backgroundColor: "rgba(255, 107, 158, 0.15)",
@@ -338,7 +593,7 @@ function renderCharts(videos, snapshots) {
         data: {
             labels: snapshots.map(s => s.date),
             datasets: [{
-                label: "Jumlah Follower",
+                label: chartLabels.fol,
                 data: snapshots.map(s => s.followers),
                 borderColor: "#38d9a9",
                 backgroundColor: "rgba(56, 217, 169, 0.15)",
@@ -366,8 +621,8 @@ function renderVideoTable(videos) {
     const nextBtn = document.getElementById("nextPageBtn");
 
     if (!videos || videos.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="empty-state">Belum ada data video. Klik tombol <strong>"✨ Tarik & Perbarui Data"</strong> 🌸</td></tr>`;
-        pageInfo.textContent = "Menampilkan 0 dari 0 video";
+        tbody.innerHTML = `<tr><td colspan="7" class="empty-state">${t("empty_table")}</td></tr>`;
+        pageInfo.textContent = t("page_empty");
         pageIndicator.textContent = "1 / 1";
         prevBtn.disabled = true;
         nextBtn.disabled = true;
@@ -396,11 +651,11 @@ function renderVideoTable(videos) {
             <td>${Number(v.likes).toLocaleString("id-ID")}</td>
             <td>${Number(v.comments).toLocaleString("id-ID")}</td>
             <td><strong>${Number(v.er)}%</strong></td>
-            <td><a href="${encodeURI(v.url)}" target="_blank" rel="noopener noreferrer" class="link-btn">Buka ↗</a></td>
+            <td><a href="${encodeURI(v.url)}" target="_blank" rel="noopener noreferrer" class="link-btn">${t("btn_open")}</a></td>
         </tr>
     `).join("");
 
-    pageInfo.textContent = `Menampilkan ${startIdx + 1}–${endIdx} dari ${totalItems} video`;
+    pageInfo.textContent = t("page_info", { start: startIdx + 1, end: endIdx, total: totalItems });
     pageIndicator.textContent = `${currentPage} / ${totalPages}`;
     prevBtn.disabled = currentPage <= 1;
     nextBtn.disabled = currentPage >= totalPages;
