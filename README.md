@@ -1,6 +1,7 @@
 # 🌸 Takaneko Analytics
 
-<img width="959" height="472" alt="Takaneko Analytics Dashboard" src="[https://github.com/user-attachments/assets/74d032b8-777e-4ae1-809c-470e42860bc6](https://github.com/user-attachments/assets/74d032b8-777e-4ae1-809c-470e42860bc6)" />
+<img width="959" height="475" alt="image" src="https://github.com/user-attachments/assets/421b07fc-cb58-4210-bf32-34e63d0b019e" />
+
 
 [![Live Demo](https://img.shields.io/badge/Live_Demo-Render-ff6b9e?style=for-the-badge&logo=render&logoColor=white)](https://idol-analytics.onrender.com/)
 [![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
