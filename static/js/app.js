@@ -192,7 +192,29 @@ function renderDashboard(data) {
     document.getElementById("kpiViewsTrend").innerHTML = trendHtml;
     document.getElementById("kpiMaxViews").textContent = maxViews.toLocaleString("id-ID");
     document.getElementById("kpiAvgEr").textContent = `${avgEr}%`;
+    document.getElementById("kpiFollowers").textContent = followers > 0 ? followers.toLocaleString("id-ID") : "N/A";
+    document.getElementById("kpiFollowerDelta").textContent = `${snapshots.length} hari terekam`;
+    document.getElementById("kpiAvgViews").textContent = avgViews.toLocaleString("id-ID");
+    document.getElementById("kpiViewsTrend").innerHTML = trendHtml;
+    document.getElementById("kpiMaxViews").textContent = maxViews.toLocaleString("id-ID");
+    document.getElementById("kpiAvgEr").textContent = `${avgEr}%`;
 
+    // --- TAMBAHKAN DI SINI ---
+    const insights = data.insights || {};
+    document.getElementById("insightBestDay").textContent = insights.best_upload_day || "-";
+    document.getElementById("insightBestDayViews").textContent = `Rata-rata ${(insights.best_day_avg_views || 0).toLocaleString("id-ID")} views`;
+
+    const delta = insights.follower_delta || 0;
+    const deltaEl = document.getElementById("insightFollowerDelta");
+    deltaEl.textContent = delta > 0 ? `+${delta.toLocaleString("id-ID")}` : delta.toLocaleString("id-ID");
+    deltaEl.className = delta >= 0 ? "kpi-value trend-up" : "kpi-value trend-down";
+
+    document.getElementById("insightViralCount").textContent = `${insights.viral_count || 0} Video`;
+    document.getElementById("insightTopVideo").textContent = insights.top_video_title || "-";
+    // -------------------------
+
+    renderCharts(videos, snapshots);
+    renderVideoTable(videos);
     renderCharts(videos, snapshots);
     renderVideoTable(videos);
 }
@@ -204,6 +226,23 @@ function resetKPIs() {
     document.getElementById("kpiViewsTrend").textContent = "-";
     document.getElementById("kpiMaxViews").textContent = "-";
     document.getElementById("kpiAvgEr").textContent = "-";
+    function resetKPIs() {
+    document.getElementById("kpiFollowers").textContent = "-";
+    document.getElementById("kpiFollowerDelta").textContent = "Menunggu sinkronisasi";
+    document.getElementById("kpiAvgViews").textContent = "-";
+    document.getElementById("kpiViewsTrend").textContent = "-";
+    document.getElementById("kpiMaxViews").textContent = "-";
+    document.getElementById("kpiAvgEr").textContent = "-";
+
+    // --- TAMBAHKAN DI SINI ---
+    document.getElementById("insightBestDay").textContent = "-";
+    document.getElementById("insightBestDayViews").textContent = "Rata-rata 0 views";
+    const deltaEl = document.getElementById("insightFollowerDelta");
+    deltaEl.textContent = "0";
+    deltaEl.className = "kpi-value";
+    document.getElementById("insightViralCount").textContent = "0 Video";
+    document.getElementById("insightTopVideo").textContent = "-";
+}
 }
 
 function destroyCharts() {
