@@ -11,7 +11,7 @@
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=4">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=5">
 </head>
 <body>
     <div class="bg-blobs">
@@ -74,7 +74,7 @@
                 </div>
             </header>
 
-            <!-- KPI CARDS -->
+            <!-- KPI CARDS (METRIK UTAMA) -->
             <section class="kpi-grid">
                 <div class="kpi-card glass-card">
                     <div class="kpi-icon pink">💖</div>
@@ -109,26 +109,35 @@
                     </div>
                 </div>
             </section>
-<!-- Kartu Insight Analisis Tambahan -->
-<div class="insights-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 20px;">
-  <div class="card" style="background: #fff; padding: 16px; border-radius: 14px; box-shadow: 0 2px 10px rgba(0,0,0,0.04);">
-    <div style="font-size: 12px; color: #888;">📅 Hari Upload Terbaik</div>
-    <div id="insight-best-day" style="font-size: 20px; font-weight: 700; color: #ff6b9e; margin-top: 4px;">-</div>
-    <div id="insight-best-day-views" style="font-size: 12px; color: #666;">Rata-rata 0 views</div>
-  </div>
 
-  <div class="card" style="background: #fff; padding: 16px; border-radius: 14px; box-shadow: 0 2px 10px rgba(0,0,0,0.04);">
-    <div style="font-size: 12px; color: #888;">📈 Pertumbuhan Follower</div>
-    <div id="insight-follower-delta" style="font-size: 20px; font-weight: 700; color: #2b58de; margin-top: 4px;">0</div>
-    <div style="font-size: 12px; color: #666;">Dibanding snapshot sebelumnya</div>
-  </div>
+            <!-- INSIGHTS CARDS (FITUR ANALISIS BARU) -->
+            <section class="kpi-grid">
+                <div class="kpi-card glass-card">
+                    <div class="kpi-icon lavender">📅</div>
+                    <div class="kpi-info">
+                        <span class="kpi-label">Hari Upload Terbaik</span>
+                        <h3 class="kpi-value" id="insightBestDay">-</h3>
+                        <span class="kpi-sub" id="insightBestDayViews">Rata-rata 0 views</span>
+                    </div>
+                </div>
+                <div class="kpi-card glass-card">
+                    <div class="kpi-icon mint">📈</div>
+                    <div class="kpi-info">
+                        <span class="kpi-label">Pertumbuhan Follower</span>
+                        <h3 class="kpi-value" id="insightFollowerDelta">0</h3>
+                        <span class="kpi-sub">Dibanding hari sebelumnya</span>
+                    </div>
+                </div>
+                <div class="kpi-card glass-card">
+                    <div class="kpi-icon pink">🔥</div>
+                    <div class="kpi-info">
+                        <span class="kpi-label">Video Viral Outlier</span>
+                        <h3 class="kpi-value" id="insightViralCount">0 Video</h3>
+                        <span class="kpi-sub" id="insightTopVideo">-</span>
+                    </div>
+                </div>
+            </section>
 
-  <div class="card" style="background: #fff; padding: 16px; border-radius: 14px; box-shadow: 0 2px 10px rgba(0,0,0,0.04);">
-    <div style="font-size: 12px; color: #888;">🔥 Video Viral Outlier</div>
-    <div id="insight-viral-count" style="font-size: 20px; font-weight: 700; color: #ff9f43; margin-top: 4px;">0 Video</div>
-    <div id="insight-top-video" style="font-size: 12px; color: #666; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">-</div>
-  </div>
-</div>
             <!-- CHARTS SECTION -->
             <section class="charts-grid">
                 <div class="chart-card glass-card span-2">
