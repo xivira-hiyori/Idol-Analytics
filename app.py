@@ -5,6 +5,7 @@ from datetime import datetime
 from flask import Flask, render_template, jsonify, request, abort
 import yt_dlp
 from playwright.sync_api import sync_playwright
+from urllib.parse import urlparse
 
 app = Flask(__name__)
 
@@ -235,11 +236,23 @@ def apply_security_headers(response):
 
 @app.before_request
 def verify_local_origin():
-    """Mencegah serangan CSRF dari website eksternal saat server lokal aktif."""
+    """Mencegah serangan CSRF lintas-situs baik di lokal maupun production."""
     if request.method in ("POST", "PUT", "DELETE"):
         origin = request.headers.get("Origin", "")
-        if origin and not (origin.startswith("http://127.0.0.1") or origin.startswith("http://localhost")):
-            abort(403, description="Origin tidak diizinkan.")
+        if origin:
+            parsed_origin = urlparse(origin)
+            origin_host = parsed_origin.netloc  # Contoh: '127.0.0.1:5000' atau 'takaneko.onrender.com'
+            
+            # Izinkan jika berasal dari localhost atau cocok dengan domain server saat ini
+            allowed_hosts = {"127.0.0.1:5000", "localhost:5000", request.host}
+            
+            # Opsional: baca domain tambahan dari environment variable ALLOWED_ORIGIN
+            custom_origin = os.environ.get("ALLOWED_ORIGIN", "").strip()
+            if custom_origin:
+                allowed_hosts.add(urlparse(custom_origin).netloc or custom_origin)
+
+            if origin_host not in allowed_hosts:
+                abort(403, description="Origin tidak diizinkan.")
 
 
 # ================= ROUTES =================
@@ -315,5 +328,6 @@ def api_scrape():
 
 
 if __name__ == "__main__":
-    print("🌸 Takaneko Analytics berjalan aman di: http://127.0.0.1:5000")
-    app.run(host="0.0.0.0", port=5000, debug=False)
+    port = int(os.environ.get("PORT", 5000))
+    print(f"🌸 Takaneko Analytics berjalan aman di port: {port}")
+    app.run(host="0.0.0.0", port=port, debug=False)
