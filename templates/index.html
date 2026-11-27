@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ config.app_name }}</title>
+    <!-- Google Fonts: Quicksand & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Quicksand:wght@600;700&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=4">
+</head>
+<body>
+    <div class="bg-blobs">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <div class="app-container">
+        <!-- SIDEBAR -->
+        <aside class="sidebar glass-card">
+            <div class="brand">
+                <span class="brand-icon">🌸</span>
+                <div>
+                    <h1>Takaneko</h1>
+                    <p>Idol Analytics</p>
+                </div>
+            </div>
+
+            <div class="section-label">Daftar Member & Grup</div>
+            <ul class="account-list" id="accountList">
+                <!-- Di-render dinamis oleh app.js -->
+            </ul>
+
+            <div class="custom-search">
+                <div class="section-label">Cek Username Lain</div>
+                <div class="input-group">
+                    <span class="at-prefix">@</span>
+                    <input type="text" id="customUsername" placeholder="username_tiktok">
+                    <button id="customGoBtn" title="Pilih Akun">Go</button>
+                </div>
+            </div>
+
+            <div class="control-box">
+                <label for="videoLimit">Tarik Video Historis: <strong id="limitVal">30</strong></label>
+                <input type="range" id="videoLimit" min="10" max="60" step="5" value="30">
+                <button id="refreshBtn" class="btn-primary">
+                    <span class="btn-icon">✨</span> Tarik & Perbarui Data
+                </button>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+            <!-- TOP HEADER -->
+            <header class="top-bar glass-card">
+                <div class="active-profile">
+                    <div class="avatar-circle" id="profileAvatar">🌸</div>
+                    <div>
+                        <div class="profile-title-row">
+                            <h2 id="profileName">Takaneko Official</h2>
+                            <span class="badge-pill" id="profileBadge">Official Group</span>
+                        </div>
+                        <p class="profile-handle" id="profileHandle">@takanenofficial</p>
+                    </div>
+                </div>
+                <div class="sync-status">
+                    <span class="status-dot" id="statusDot"></span>
+                    <span id="lastUpdatedText">Belum ada data tersimpan</span>
+                </div>
+            </header>
+
+            <!-- KPI CARDS -->
+            <section class="kpi-grid">
+                <div class="kpi-card glass-card">
+                    <div class="kpi-icon pink">💖</div>
+                    <div class="kpi-info">
+                        <span class="kpi-label">Followers Tercatat</span>
+                        <h3 class="kpi-value" id="kpiFollowers">-</h3>
+                        <span class="kpi-sub" id="kpiFollowerDelta">Menunggu sinkronisasi</span>
+                    </div>
+                </div>
+                <div class="kpi-card glass-card">
+                    <div class="kpi-icon lavender">🎬</div>
+                    <div class="kpi-info">
+                        <span class="kpi-label">Rata-rata Views / Video</span>
+                        <h3 class="kpi-value" id="kpiAvgViews">-</h3>
+                        <span class="kpi-sub" id="kpiViewsTrend">-</span>
+                    </div>
+                </div>
+                <div class="kpi-card glass-card">
+                    <div class="kpi-icon mint">👑</div>
+                    <div class="kpi-info">
+                        <span class="kpi-label">Views Tertinggi</span>
+                        <h3 class="kpi-value" id="kpiMaxViews">-</h3>
+                        <span class="kpi-sub">Pada rentang video ditarik</span>
+                    </div>
+                </div>
+                <div class="kpi-card glass-card">
+                    <div class="kpi-icon peach">💌</div>
+                    <div class="kpi-info">
+                        <span class="kpi-label">Engagement Rate</span>
+                        <h3 class="kpi-value" id="kpiAvgEr">-</h3>
+                        <span class="kpi-sub">(Likes+Komen+Share) / Views</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- CHARTS SECTION -->
+            <section class="charts-grid">
+                <div class="chart-card glass-card span-2">
+                    <div class="card-header">
+                        <div>
+                            <h3>📈 Pergerakan Views Video (Beberapa Minggu Terakhir)</h3>
+                            <p>Batang pink menunjukkan views tiap video; garis ungu menunjukkan tren rata-rata (Moving Average).</p>
+                        </div>
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas id="viewsChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card glass-card">
+                    <div class="card-header">
+                        <div>
+                            <h3>💌 Tren Engagement Rate (%)</h3>
+                            <p>Interaksi penggemar per tayangan</p>
+                        </div>
+                    </div>
+                    <div class="chart-wrapper-sm">
+                        <canvas id="erChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card glass-card">
+                    <div class="card-header">
+                        <div>
+                            <h3>📅 Riwayat Follower Harian</h3>
+                            <p>Tercatat setiap klik tombol perbarui</p>
+                        </div>
+                    </div>
+                    <div class="chart-wrapper-sm">
+                        <canvas id="followerChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- DATA TABLE -->
+            <section class="table-card glass-card">
+                <div class="card-header table-header">
+                    <div>
+                        <h3>🎀 Rincian Video Terakhir</h3>
+                        <p>Klik tombol buka untuk melihat video asli di TikTok</p>
+                    </div>
+                    <div class="table-controls">
+                        <select id="pageSizeSelect" title="Jumlah baris per halaman">
+                            <option value="5" selected>Top 5 / hal</option>
+                            <option value="10">Top 10 / hal</option>
+                        </select>
+                        <select id="sortSelect">
+                            <option value="newest">Urutkan: Terbaru</option>
+                            <option value="views">Urutkan: Views Tertinggi</option>
+                            <option value="er">Urutkan: Engagement Tertinggi</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Tanggal</th>
+                                <th>Caption Video</th>
+                                <th>Views</th>
+                                <th>Likes</th>
+                                <th>Komen</th>
+                                <th>ER</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="videoTableBody">
+                            <tr>
+                                <td colspan="7" class="empty-state">
+                                    Klik tombol <strong>"✨ Tarik & Perbarui Data"</strong> di panel kiri untuk memulai analisis 🌸
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <!-- PAGINATION BAR -->
+                <div class="pagination-bar" id="paginationBar">
+                    <span class="page-info" id="pageInfo">Menampilkan 0 dari 0 video</span>
+                    <div class="page-buttons">
+                        <button type="button" id="prevPageBtn" class="page-btn" disabled>◀ Sebelumnya</button>
+                        <span class="page-badge" id="pageIndicator">1 / 1</span>
+                        <button type="button" id="nextPageBtn" class="page-btn" disabled>Selanjutnya ▶</button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- TOAST & LOADING OVERLAY -->
+    <div id="loadingOverlay" class="loading-overlay hidden">
+        <div class="loader-box glass-card">
+            <div class="spinner">🌸</div>
+            <h4 id="loadingText">Mengambil data dari TikTok...</h4>
+            <p>Proses ini memakan waktu 5–15 detik tergantung jumlah video.</p>
+        </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=4"></script>
+</body>
+</html>

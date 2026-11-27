@@ -1,0 +1,319 @@
+import os
+import re
+import json
+from datetime import datetime
+from flask import Flask, render_template, jsonify, request, abort
+import yt_dlp
+from playwright.sync_api import sync_playwright
+
+app = Flask(__name__)
+
+# Konfigurasi Keamanan Dasar
+app.config["JSON_AS_ASCII"] = False
+app.config["MAX_CONTENT_LENGTH"] = 1 * 1024 * 1024  # Batas payload max 1MB
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.realpath(os.path.join(BASE_DIR, "data_history"))
+CONFIG_PATH = os.path.join(BASE_DIR, "config.json")
+
+os.makedirs(DATA_DIR, exist_ok=True)
+
+DEFAULT_CONFIG = {
+    "app_name": "Takaneko Analytics 🌸",
+    "subtitle": "Takane no Nadeshiko Performance & Trend Tracker",
+    "default_video_limit": 30,
+    "accounts": [
+        {"id": "official", "name": "Takaneko Official", "username": "takanenofficial", "badge": "Official Group", "icon": "🌸", "color": "#ff6b9e"},
+        {"id": "himeri", "name": "Himeri Momiyama", "username": "himeri_momiyama", "badge": "Captain", "icon": "💙", "color": "#2b58de"},
+        {"id": "momona", "name": "Momona Matsumoto", "username": "momona.1012", "badge": "Member", "icon": "🎀", "color": "#ffb7c5"},
+        {"id": "nao", "name": "Nao Kizuki", "username": "nao_kizuki", "badge": "Member", "icon": "💛", "color": "#ffd32a"},
+        {"id": "su", "name": "Su Suzumi", "username": "su_suzumi", "badge": "Member", "icon": "🩵", "color": "#74b9ff"},
+        {"id": "momoko", "name": "Momoko Hashimoto", "username": "momoko_hashimoto", "badge": "Member", "icon": "🩷", "color": "#ff6b81"},
+        {"id": "saara", "name": "Saara Hazuki", "username": "saara_hazuki", "badge": "Member", "icon": "🤍", "color": "#dfe6e9"},
+        {"id": "erisa", "name": "Erisa Higashiyama", "username": "erisahigasiyama", "badge": "Member", "icon": "🧡", "color": "#ff9f43"},
+        {"id": "hina", "name": "Hina Hinahata", "username": "hina_hinahata", "badge": "Member", "icon": "💜", "color": "#a55eea"}
+    ]
+}
+
+USERNAME_PATTERN = re.compile(r"^[a-zA-Z0-9._]{1,30}$")
+
+
+def sanitize_username(raw_username: str) -> str:
+    """Validasi ketat username TikTok untuk mencegah Path Traversal & Command Injection."""
+    if not isinstance(raw_username, str):
+        return ""
+    cleaned = raw_username.strip().lstrip("@")
+    if not USERNAME_PATTERN.match(cleaned):
+        return ""
+    return cleaned
+
+
+def load_config():
+    """Membaca config.json tanpa menimpa file yang sudah diedit user."""
+    if not os.path.exists(CONFIG_PATH) or os.path.getsize(CONFIG_PATH) == 0:
+        with open(CONFIG_PATH, "w", encoding="utf-8") as f:
+            json.dump(DEFAULT_CONFIG, f, ensure_ascii=False, indent=2)
+        return DEFAULT_CONFIG
+
+    with open(CONFIG_PATH, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def get_safe_history_path(username: str) -> str:
+    """Memastikan path file tetap terkunci di dalam folder DATA_DIR."""
+    safe_user = sanitize_username(username)
+    if not safe_user:
+        raise ValueError("Username tidak valid")
+    target_path = os.path.realpath(os.path.join(DATA_DIR, f"{safe_user}_data.json"))
+    if not target_path.startswith(DATA_DIR + os.sep):
+        raise PermissionError("Akses path ditolak")
+    return target_path
+
+
+def load_saved_data(username: str):
+    path = get_safe_history_path(username)
+    if os.path.exists(path) and os.path.getsize(path) > 0:
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except json.JSONDecodeError:
+            pass
+    return {"username": username, "daily_snapshots": [], "videos": [], "last_updated": None}
+
+
+def save_data(username: str, payload: dict):
+    path = get_safe_history_path(username)
+    tmp_path = path + ".tmp"
+    with open(tmp_path, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, indent=2)
+    os.replace(tmp_path, path)
+
+
+def fetch_followers_headless(username: str) -> int:
+    """Mengambil followerCount via Playwright Headless Chromium (independen dari browser user)."""
+    url = f"https://www.tiktok.com/@{username}"
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            context = browser.new_context(
+                user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+                locale="en-US"
+            )
+            page = context.new_page()
+
+            # Blokir gambar, video, dan font agar loading sangat cepat (< 3 detik)
+            page.route("**/*", lambda route: route.abort() if route.request.resource_type in ["image", "media", "font"] else route.continue_())
+
+            page.goto(url, wait_until="domcontentloaded", timeout=20000)
+            page.wait_for_timeout(1500)
+
+            # Metode 1: Ambil langsung dari JSON rehydration di dalam DOM
+            raw_json = page.evaluate("""() => {
+                const el = document.getElementById('__UNIVERSAL_DATA_FOR_REHYDRATION__');
+                return el ? el.textContent : null;
+            }""")
+            browser.close()
+
+            if raw_json:
+                data = json.loads(raw_json)
+                stats = (
+                    data.get("__DEFAULT_SCOPE__", {})
+                    .get("webapp.user-detail", {})
+                    .get("userInfo", {})
+                    .get("stats", {})
+                )
+                if stats.get("followerCount") is not None:
+                    return int(stats["followerCount"])
+
+                match = re.search(r'"followerCount"\s*:\s*(\d+)', raw_json)
+                if match:
+                    return int(match.group(1))
+    except Exception as e:
+        print(f"[Info] Headless follower lookup gagal untuk @{username}: {e}")
+    return 0
+
+
+def scrape_tiktok_profile(username: str, max_videos: int = 30):
+    url = f"https://www.tiktok.com/@{username}"
+    ydl_opts = {
+        "quiet": True,
+        "no_warnings": True,
+        "extract_flat": "in_playlist",
+        "playlistend": max_videos,
+        "ignoreerrors": True,
+        "socket_timeout": 20,
+        "http_headers": {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+            "Referer": "https://www.tiktok.com/",
+            "Accept-Language": "en-US,en;q=0.9"
+        }
+    }
+
+    videos = []
+    followers = 0
+
+    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+        info = ydl.extract_info(url, download=False)
+        if not info:
+            return None
+
+        followers = int(info.get("channel_follower_count") or info.get("follower_count") or 0)
+
+        entries = info.get("entries", [])
+        for entry in entries:
+            if not entry:
+                continue
+
+            if followers == 0:
+                followers = int(entry.get("channel_follower_count") or entry.get("follower_count") or 0)
+
+            upload_raw = entry.get("upload_date")
+            if upload_raw:
+                dt = datetime.strptime(upload_raw, "%Y%m%d")
+            else:
+                ts = entry.get("timestamp")
+                dt = datetime.fromtimestamp(ts) if ts else datetime.now()
+
+            views = int(entry.get("view_count") or 0)
+            likes = int(entry.get("like_count") or 0)
+            comments = int(entry.get("comment_count") or 0)
+            shares = int(entry.get("repost_count") or 0)
+            er = round(((likes + comments + shares) / views) * 100, 2) if views > 0 else 0.0
+
+            raw_title = str(entry.get("title") or entry.get("description") or "Tanpa Caption")
+            clean_title = raw_title.replace("\n", " ").strip()
+            if len(clean_title) > 75:
+                clean_title = clean_title[:72] + "..."
+
+            vid_id = re.sub(r"[^0-9]", "", str(entry.get("id") or ""))
+            safe_url = f"https://www.tiktok.com/@{username}/video/{vid_id}" if vid_id else f"https://www.tiktok.com/@{username}"
+
+            videos.append({
+                "id": vid_id,
+                "date": dt.strftime("%Y-%m-%d"),
+                "timestamp": dt.timestamp(),
+                "title": clean_title,
+                "views": views,
+                "likes": likes,
+                "comments": comments,
+                "shares": shares,
+                "er": er,
+                "url": safe_url
+            })
+
+    # Ambil follower via Headless Chromium jika yt-dlp tidak menyertakannya
+    if followers == 0:
+        followers = fetch_followers_headless(username)
+
+    videos.sort(key=lambda x: x["timestamp"])
+
+    for i in range(len(videos)):
+        window = videos[max(0, i - 4): i + 1]
+        avg_v = sum(v["views"] for v in window) / len(window)
+        videos[i]["moving_avg"] = round(avg_v)
+
+    return {"followers": followers, "videos": videos}
+
+
+# ================= MIDDLEWARE KEAMANAN =================
+
+@app.after_request
+def apply_security_headers(response):
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; "
+        "script-src 'self' https://cdn.jsdelivr.net; "
+        "style-src 'self' https://fonts.googleapis.com; "
+        "font-src 'self' https://fonts.gstatic.com; "
+        "img-src 'self' data:; "
+        "connect-src 'self';"
+    )
+    return response
+
+
+@app.before_request
+def verify_local_origin():
+    """Mencegah serangan CSRF dari website eksternal saat server lokal aktif."""
+    if request.method in ("POST", "PUT", "DELETE"):
+        origin = request.headers.get("Origin", "")
+        if origin and not (origin.startswith("http://127.0.0.1") or origin.startswith("http://localhost")):
+            abort(403, description="Origin tidak diizinkan.")
+
+
+# ================= ROUTES =================
+
+@app.route("/")
+def index():
+    config = load_config()
+    return render_template("index.html", config=config)
+
+
+@app.route("/api/config", methods=["GET"])
+def api_config():
+    return jsonify(load_config())
+
+
+@app.route("/api/data/<username>", methods=["GET"])
+def api_get_data(username):
+    safe_user = sanitize_username(username)
+    if not safe_user:
+        return jsonify({"status": "error", "message": "Format username tidak valid."}), 400
+    saved = load_saved_data(safe_user)
+    return jsonify({"status": "ok", "data": saved})
+
+
+@app.route("/api/scrape", methods=["POST"])
+def api_scrape():
+    if not request.is_json:
+        return jsonify({"status": "error", "message": "Header Content-Type harus application/json."}), 415
+
+    body = request.get_json(silent=True) or {}
+    safe_user = sanitize_username(body.get("username", ""))
+    if not safe_user:
+        return jsonify({"status": "error", "message": "Username hanya boleh berisi huruf, angka, titik, atau underscore."}), 400
+
+    try:
+        limit = int(body.get("limit", 30))
+        limit = max(5, min(limit, 60))
+    except (TypeError, ValueError):
+        limit = 30
+
+    result = scrape_tiktok_profile(safe_user, max_videos=limit)
+    if not result or not result["videos"]:
+        return jsonify({
+            "status": "error",
+            "message": f"Gagal menarik data @{safe_user}. Pastikan akun publik atau jalankan 'pip install -U yt-dlp'."
+        }), 404
+
+    saved = load_saved_data(safe_user)
+    today_str = datetime.now().strftime("%Y-%m-%d")
+    now_iso = datetime.now().strftime("%d %b %Y, %H:%M WIB")
+
+    total_recent_views = sum(v["views"] for v in result["videos"])
+    avg_er = round(sum(v["er"] for v in result["videos"]) / len(result["videos"]), 2)
+
+    snapshots = [s for s in saved.get("daily_snapshots", []) if s["date"] != today_str]
+    snapshots.append({
+        "date": today_str,
+        "followers": result["followers"],
+        "recent_views_sum": total_recent_views,
+        "avg_er": avg_er
+    })
+    snapshots.sort(key=lambda x: x["date"])
+
+    updated_payload = {
+        "username": safe_user,
+        "last_updated": now_iso,
+        "daily_snapshots": snapshots,
+        "videos": result["videos"]
+    }
+    save_data(safe_user, updated_payload)
+
+    return jsonify({"status": "ok", "data": updated_payload})
+
+
+if __name__ == "__main__":
+    print("🌸 Takaneko Analytics berjalan aman di: http://127.0.0.1:5000")
+    app.run(host="0.0.0.0", port=5000, debug=False)

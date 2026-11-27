@@ -1,0 +1,81 @@
+{
+  "app_name": "Takaneko Analytics 🌸",
+  "subtitle": "Takane no Nadeshiko Performance & Trend Tracker",
+  "default_video_limit": 30,
+  "accounts": [
+    {
+      "id": "official",
+      "name": "Takane No Nadeshiko",
+      "username": "takanenofficial",
+      "badge": "Official Group",
+      "icon": "🌸",
+      "color": "#ff6b9e",
+      "sec_uid": "MS4wLjABAAAAZZ3dloX-K9dckynv1yYiIfGG4TnhJZR1cB1dBSoQvelo9hv6ihfAAIewflViq9Gr"
+    },
+    {
+      "id": "himeri",
+      "name": "Himeri Momiyama",
+      "username": "momichan_hime",
+      "badge": "Captain",
+      "icon": "💙",
+      "color": "#2b58de",
+      "sec_uid": "MS4wLjABAAAAYUvFPYxnoBCyyac2ek3eNQkd5W92CiMnIZIHNTTfdkDMywK8jS170D49vE3JZdBD"
+    },
+    {
+      "id": "momona",
+      "name": "Momona Matsumoto",
+      "username": "momona.1012",
+      "badge": "Member",
+      "icon": "🎀",
+      "color": "#ffb7c5"
+    },
+    {
+      "id": "nao",
+      "name": "Nao Kizuki",
+      "username": "nao_kizuki",
+      "badge": "Member",
+      "icon": "💛",
+      "color": "#ffd32a"
+    },
+    {
+      "id": "su",
+      "name": "Su Suzumi",
+      "username": "suu._.suu",
+      "badge": "Member",
+      "icon": "🩵",
+      "color": "#74b9ff"
+    },
+    {
+      "id": "momoko",
+      "name": "Momoko Hashimoto",
+      "username": "momoko_hashimoto",
+      "badge": "Member",
+      "icon": "🩷",
+      "color": "#ff6b81"
+    },
+    {
+      "id": "saara",
+      "name": "Saara Hazuki",
+      "username": "saara_hazuki",
+      "badge": "Member",
+      "icon": "🤍",
+      "color": "#dfe6e9"
+    },
+    {
+      "id": "erisa",
+      "name": "Erisa Higashiyama",
+      "username": "erisahigasiyama",
+      "badge": "Member",
+      "icon": "🧡",
+      "color": "#ff9f43"
+    },
+    {
+      "id": "hina",
+      "name": "Hina Hinahata",
+      "username": "hinatama_18",
+      "badge": "Member",
+      "icon": "💜",
+      "color": "#a55eea"
+    }
+  ]
+}
