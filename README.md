@@ -34,3 +34,41 @@ takaneko-analytics/
 ├── Dockerfile                 # Konfigurasi container untuk cloud deployment
 ├── requirements.txt           # Daftar dependensi Python
 └── README.md                  # Dokumentasi proyek
+```
+
+## 🚀 Cara Menjalankan di Lokal
+Prasyarat
+Python 3.10 atau versi lebih baru
+
+Git
+
+Langkah Instalasi
+Clone repositori ini
+
+Bash
+git clone [https://github.com/xivira-hiyori/takaneko-analytics.git](https://github.com/xivira-hiyori/takaneko-analytics.git)
+cd takaneko-analytics
+Buat dan aktifkan Virtual Environment
+
+Bash
+# Windows
+python -m venv venv
+venv\Scripts\activate
+
+# macOS / Linux
+python3 -m venv venv
+source venv/bin/activate
+Install dependensi Python & browser Chromium
+
+Bash
+pip install -r requirements.txt
+playwright install chromium
+Jalankan server aplikasi
+
+Bash
+python app.py
+Buka browser dan akses http://127.0.0.1:5000.
+
+⚠️ Disclaimer
+Proyek ini dibuat untuk tujuan edukasi dan analisis pribadi. 
+Harap gunakan secara bijak dan patuhi Ketentuan Layanan (Terms of Service) TikTok.
