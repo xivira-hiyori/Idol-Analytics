@@ -1,13 +1,19 @@
 import os
 import re
 import json
+import urllib.request
 from datetime import datetime
 from zoneinfo import ZoneInfo
+from urllib.parse import urlparse
 from flask import Flask, render_template, jsonify, request, abort
 import yt_dlp
 from playwright.sync_api import sync_playwright
-from urllib.parse import urlparse
-import urllib.request
+
+try:
+    import psycopg2
+    from psycopg2.extras import Json
+except ImportError:
+    psycopg2 = None
 
 app = Flask(__name__)
 
@@ -18,6 +24,8 @@ app.config["MAX_CONTENT_LENGTH"] = 1 * 1024 * 1024  # Batas payload max 1MB
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.realpath(os.path.join(BASE_DIR, "data_history"))
 CONFIG_PATH = os.path.join(BASE_DIR, "config.json")
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+WIB = ZoneInfo("Asia/Jakarta")
 
 os.makedirs(DATA_DIR, exist_ok=True)
 
@@ -41,8 +49,42 @@ DEFAULT_CONFIG = {
 USERNAME_PATTERN = re.compile(r"^[a-zA-Z0-9._]{1,30}$")
 
 
+# ================= DATABASE HELPER (POSTGRESQL / NEON / SUPABASE) =================
+
+def get_db_connection():
+    if not DATABASE_URL or not psycopg2:
+        return None
+    return psycopg2.connect(DATABASE_URL, connect_timeout=10)
+
+
+def init_db():
+    """Membuat tabel penyimpanan JSONB otomatis jika belum ada."""
+    conn = get_db_connection()
+    if not conn:
+        return
+    try:
+        with conn:
+            with conn.cursor() as cur:
+                cur.execute("""
+                    CREATE TABLE IF NOT EXISTS account_analytics (
+                        username VARCHAR(50) PRIMARY KEY,
+                        payload JSONB NOT NULL,
+                        updated_at TIMESTAMPTZ DEFAULT NOW()
+                    );
+                """)
+        print("[OK] Database PostgreSQL terhubung & tabel siap.", flush=True)
+    except Exception as e:
+        print(f"[Error] Gagal inisialisasi DB: {e}", flush=True)
+    finally:
+        conn.close()
+
+
+init_db()
+
+
+# ================= VALIDASI & STORAGE =================
+
 def sanitize_username(raw_username: str) -> str:
-    """Validasi ketat username TikTok untuk mencegah Path Traversal & Command Injection."""
     if not isinstance(raw_username, str):
         return ""
     cleaned = raw_username.strip().lstrip("@")
@@ -52,18 +94,15 @@ def sanitize_username(raw_username: str) -> str:
 
 
 def load_config():
-    """Membaca config.json tanpa menimpa file yang sudah diedit user."""
     if not os.path.exists(CONFIG_PATH) or os.path.getsize(CONFIG_PATH) == 0:
         with open(CONFIG_PATH, "w", encoding="utf-8") as f:
             json.dump(DEFAULT_CONFIG, f, ensure_ascii=False, indent=2)
         return DEFAULT_CONFIG
-
     with open(CONFIG_PATH, "r", encoding="utf-8") as f:
         return json.load(f)
 
 
 def get_safe_history_path(username: str) -> str:
-    """Memastikan path file tetap terkunci di dalam folder DATA_DIR."""
     safe_user = sanitize_username(username)
     if not safe_user:
         raise ValueError("Username tidak valid")
@@ -74,29 +113,77 @@ def get_safe_history_path(username: str) -> str:
 
 
 def load_saved_data(username: str):
-    path = get_safe_history_path(username)
+    safe_user = sanitize_username(username)
+    default_struct = {
+        "username": safe_user,
+        "daily_snapshots": [],
+        "videos": [],
+        "insights": {},
+        "last_updated": None
+    }
+
+    # 1. Baca dari PostgreSQL jika DATABASE_URL aktif
+    conn = get_db_connection()
+    if conn:
+        try:
+            with conn.cursor() as cur:
+                cur.execute("SELECT payload FROM account_analytics WHERE username = %s;", (safe_user,))
+                row = cur.fetchone()
+                if row and row[0]:
+                    return row[0]
+            return default_struct
+        except Exception as e:
+            print(f"[Error] Gagal baca DB untuk @{safe_user}: {e}", flush=True)
+        finally:
+            conn.close()
+
+    # 2. Fallback ke file JSON lokal (saat testing di laptop)
+    path = get_safe_history_path(safe_user)
     if os.path.exists(path) and os.path.getsize(path) > 0:
         try:
             with open(path, "r", encoding="utf-8") as f:
                 return json.load(f)
         except json.JSONDecodeError:
             pass
-    return {"username": username, "daily_snapshots": [], "videos": [], "last_updated": None}
+    return default_struct
 
 
 def save_data(username: str, payload: dict):
-    path = get_safe_history_path(username)
+    safe_user = sanitize_username(username)
+
+    # 1. Simpan permanen ke PostgreSQL jika DATABASE_URL aktif
+    conn = get_db_connection()
+    if conn:
+        try:
+            with conn:
+                with conn.cursor() as cur:
+                    cur.execute("""
+                        INSERT INTO account_analytics (username, payload, updated_at)
+                        VALUES (%s, %s, NOW())
+                        ON CONFLICT (username)
+                        DO UPDATE SET payload = EXCLUDED.payload, updated_at = NOW();
+                    """, (safe_user, Json(payload)))
+            print(f"[OK] Data @{safe_user} tersimpan permanen ke PostgreSQL.", flush=True)
+            return
+        except Exception as e:
+            print(f"[Error] Gagal simpan ke DB untuk @{safe_user}: {e}", flush=True)
+        finally:
+            conn.close()
+
+    # 2. Fallback simpan ke file lokal
+    path = get_safe_history_path(safe_user)
     tmp_path = path + ".tmp"
     with open(tmp_path, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)
     os.replace(tmp_path, path)
 
 
+# ================= SCRAPER & ANALYTICS =================
+
 def fetch_followers_headless(username: str) -> int:
     """Mengambil followerCount secara ringan dulu, lalu fallback ke Playwright."""
     url = f"https://www.tiktok.com/@{username}"
-    
-    # 1. Metode Cepat (Tanpa Browser - Hemat RAM & Anti-Mismatch)
+
     try:
         req = urllib.request.Request(
             url,
@@ -113,14 +200,13 @@ def fetch_followers_headless(username: str) -> int:
                 print(f"[OK] Lightweight follower lookup @{username}: {count}", flush=True)
                 return count
     except Exception as e:
-        print(f"[Info] Lightweight lookup gagal untuk @{username}: {e}", flush=True)
+        print(f"[Info] Lightweight lookup gagal @{username}: {e}", flush=True)
 
-    # 2. Fallback: Playwright Headless Chromium
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch(
                 headless=True,
-                args=["--no-sandbox", "--disable-dev-shm-usage"]  # Wajib untuk container Docker/Render!
+                args=["--no-sandbox", "--disable-dev-shm-usage"]
             )
             context = browser.new_context(
                 user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
@@ -144,9 +230,55 @@ def fetch_followers_headless(username: str) -> int:
                     print(f"[OK] Playwright follower lookup @{username}: {count}", flush=True)
                     return count
     except Exception as e:
-        print(f"[Error] Headless follower lookup gagal untuk @{username}: {e}", flush=True)
+        print(f"[Error] Headless follower lookup gagal @{username}: {e}", flush=True)
 
     return 0
+
+
+def compute_insights(videos: list, snapshots: list) -> dict:
+    """Fitur Analisis Tambahan: Pertumbuhan Follower & Hari Upload Terbaik."""
+    if not videos:
+        return {}
+
+    days_id = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
+    day_stats = {}
+
+    for v in videos:
+        try:
+            dt = datetime.strptime(v["date"], "%Y-%m-%d")
+            day_name = days_id[dt.weekday()]
+            day_stats.setdefault(day_name, []).append(v["views"])
+        except ValueError:
+            continue
+
+    best_day = "-"
+    best_day_avg = 0
+    for day_name, v_list in day_stats.items():
+        avg = sum(v_list) / len(v_list)
+        if avg > best_day_avg:
+            best_day_avg = round(avg)
+            best_day = day_name
+
+    avg_views = sum(v["views"] for v in videos) / len(videos)
+    viral_videos = [v for v in videos if v["views"] >= avg_views * 1.8]
+    top_video = max(videos, key=lambda x: x["views"])
+
+    follower_delta = 0
+    if len(snapshots) >= 2:
+        prev_f = snapshots[-2].get("followers", 0)
+        curr_f = snapshots[-1].get("followers", 0)
+        if prev_f > 0 and curr_f > 0:
+            follower_delta = curr_f - prev_f
+
+    return {
+        "best_upload_day": best_day,
+        "best_day_avg_views": best_day_avg,
+        "viral_count": len(viral_videos),
+        "top_video_title": top_video["title"],
+        "top_video_views": top_video["views"],
+        "follower_delta": follower_delta
+    }
+
 
 def scrape_tiktok_profile(username: str, max_videos: int = 30):
     url = f"https://www.tiktok.com/@{username}"
@@ -173,8 +305,8 @@ def scrape_tiktok_profile(username: str, max_videos: int = 30):
             return None
 
         followers = int(info.get("channel_follower_count") or info.get("follower_count") or 0)
-
         entries = info.get("entries", [])
+
         for entry in entries:
             if not entry:
                 continue
@@ -187,7 +319,7 @@ def scrape_tiktok_profile(username: str, max_videos: int = 30):
                 dt = datetime.strptime(upload_raw, "%Y%m%d")
             else:
                 ts = entry.get("timestamp")
-                dt = datetime.fromtimestamp(ts) if ts else datetime.now()
+                dt = datetime.fromtimestamp(ts, tz=WIB) if ts else datetime.now(WIB)
 
             views = int(entry.get("view_count") or 0)
             likes = int(entry.get("like_count") or 0)
@@ -216,7 +348,6 @@ def scrape_tiktok_profile(username: str, max_videos: int = 30):
                 "url": safe_url
             })
 
-    # Ambil follower via Headless Chromium jika yt-dlp tidak menyertakannya
     if followers == 0:
         followers = fetch_followers_headless(username)
 
@@ -252,21 +383,15 @@ def apply_security_headers(response):
 
 @app.before_request
 def verify_local_origin():
-    """Mencegah serangan CSRF lintas-situs baik di lokal maupun production."""
     if request.method in ("POST", "PUT", "DELETE"):
         origin = request.headers.get("Origin", "")
         if origin:
             parsed_origin = urlparse(origin)
-            origin_host = parsed_origin.netloc  # Contoh: '127.0.0.1:5000' atau 'takaneko.onrender.com'
-            
-            # Izinkan jika berasal dari localhost atau cocok dengan domain server saat ini
+            origin_host = parsed_origin.netloc
             allowed_hosts = {"127.0.0.1:5000", "localhost:5000", request.host}
-            
-            # Opsional: baca domain tambahan dari environment variable ALLOWED_ORIGIN
             custom_origin = os.environ.get("ALLOWED_ORIGIN", "").strip()
             if custom_origin:
                 allowed_hosts.add(urlparse(custom_origin).netloc or custom_origin)
-
             if origin_host not in allowed_hosts:
                 abort(403, description="Origin tidak diizinkan.")
 
@@ -313,13 +438,20 @@ def api_scrape():
     if not result or not result["videos"]:
         return jsonify({
             "status": "error",
-            "message": f"Gagal menarik data @{safe_user}. Pastikan akun publik atau jalankan 'pip install -U yt-dlp'."
+            "message": f"Gagal menarik data @{safe_user}. Pastikan akun publik atau coba beberapa saat lagi."
         }), 404
 
     saved = load_saved_data(safe_user)
-    now_wib = datetime.now(ZoneInfo("Asia/Jakarta"))
+    now_wib = datetime.now(WIB)
     today_str = now_wib.strftime("%Y-%m-%d")
     now_iso = now_wib.strftime("%d %b %Y, %H:%M WIB")
+
+    # Proteksi agar angka follower tidak tertimpa 0 jika scrape sesaat gagal
+    final_followers = result["followers"]
+    if final_followers == 0 and saved.get("daily_snapshots"):
+        last_valid = [s["followers"] for s in saved["daily_snapshots"] if s.get("followers", 0) > 0]
+        if last_valid:
+            final_followers = last_valid[-1]
 
     total_recent_views = sum(v["views"] for v in result["videos"])
     avg_er = round(sum(v["er"] for v in result["videos"]) / len(result["videos"]), 2)
@@ -327,17 +459,20 @@ def api_scrape():
     snapshots = [s for s in saved.get("daily_snapshots", []) if s["date"] != today_str]
     snapshots.append({
         "date": today_str,
-        "followers": result["followers"],
+        "followers": final_followers,
         "recent_views_sum": total_recent_views,
         "avg_er": avg_er
     })
     snapshots.sort(key=lambda x: x["date"])
 
+    insights = compute_insights(result["videos"], snapshots)
+
     updated_payload = {
         "username": safe_user,
         "last_updated": now_iso,
         "daily_snapshots": snapshots,
-        "videos": result["videos"]
+        "videos": result["videos"],
+        "insights": insights
     }
     save_data(safe_user, updated_payload)
 
@@ -346,5 +481,5 @@ def api_scrape():
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
-    print(f"🌸 Takaneko Analytics berjalan aman di port: {port}")
+    print(f"🌸 Takaneko Analytics berjalan aman di port: {port}", flush=True)
     app.run(host="0.0.0.0", port=port, debug=False)
