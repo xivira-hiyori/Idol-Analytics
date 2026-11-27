@@ -6,6 +6,7 @@ from flask import Flask, render_template, jsonify, request, abort
 import yt_dlp
 from playwright.sync_api import sync_playwright
 from urllib.parse import urlparse
+import urllib.request
 
 app = Flask(__name__)
 
@@ -91,24 +92,44 @@ def save_data(username: str, payload: dict):
 
 
 def fetch_followers_headless(username: str) -> int:
-    """Mengambil followerCount via Playwright Headless Chromium (independen dari browser user)."""
+    """Mengambil followerCount secara ringan dulu, lalu fallback ke Playwright."""
     url = f"https://www.tiktok.com/@{username}"
+    
+    # 1. Metode Cepat (Tanpa Browser - Hemat RAM & Anti-Mismatch)
+    try:
+        req = urllib.request.Request(
+            url,
+            headers={
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+                "Accept-Language": "en-US,en;q=0.9",
+            }
+        )
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            html = resp.read().decode("utf-8", errors="ignore")
+            match = re.search(r'"followerCount"\s*:\s*(\d+)', html)
+            if match:
+                count = int(match.group(1))
+                print(f"[OK] Lightweight follower lookup @{username}: {count}", flush=True)
+                return count
+    except Exception as e:
+        print(f"[Info] Lightweight lookup gagal untuk @{username}: {e}", flush=True)
+
+    # 2. Fallback: Playwright Headless Chromium
     try:
         with sync_playwright() as p:
-            browser = p.chromium.launch(headless=True)
+            browser = p.chromium.launch(
+                headless=True,
+                args=["--no-sandbox", "--disable-dev-shm-usage"]  # Wajib untuk container Docker/Render!
+            )
             context = browser.new_context(
                 user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
                 locale="en-US"
             )
             page = context.new_page()
-
-            # Blokir gambar, video, dan font agar loading sangat cepat (< 3 detik)
             page.route("**/*", lambda route: route.abort() if route.request.resource_type in ["image", "media", "font"] else route.continue_())
-
             page.goto(url, wait_until="domcontentloaded", timeout=20000)
             page.wait_for_timeout(1500)
 
-            # Metode 1: Ambil langsung dari JSON rehydration di dalam DOM
             raw_json = page.evaluate("""() => {
                 const el = document.getElementById('__UNIVERSAL_DATA_FOR_REHYDRATION__');
                 return el ? el.textContent : null;
@@ -116,23 +137,15 @@ def fetch_followers_headless(username: str) -> int:
             browser.close()
 
             if raw_json:
-                data = json.loads(raw_json)
-                stats = (
-                    data.get("__DEFAULT_SCOPE__", {})
-                    .get("webapp.user-detail", {})
-                    .get("userInfo", {})
-                    .get("stats", {})
-                )
-                if stats.get("followerCount") is not None:
-                    return int(stats["followerCount"])
-
                 match = re.search(r'"followerCount"\s*:\s*(\d+)', raw_json)
                 if match:
-                    return int(match.group(1))
+                    count = int(match.group(1))
+                    print(f"[OK] Playwright follower lookup @{username}: {count}", flush=True)
+                    return count
     except Exception as e:
-        print(f"[Info] Headless follower lookup gagal untuk @{username}: {e}")
-    return 0
+        print(f"[Error] Headless follower lookup gagal untuk @{username}: {e}", flush=True)
 
+    return 0
 
 def scrape_tiktok_profile(username: str, max_videos: int = 30):
     url = f"https://www.tiktok.com/@{username}"
