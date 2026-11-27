@@ -82,3 +82,25 @@ Harap gunakan secara bijak dan patuhi Ketentuan Layanan (Terms of Service) TikTo
 - **Sinkronisasi Versi Playwright:** Versi `playwright` di `requirements.txt` dikunci ke `1.48.0` agar sesuai dengan binary Chromium bawaan base image `mcr.microsoft.com/playwright/python:v1.48.0-noble`.
 - **Fallback Follower Scraper:** Pengambilan jumlah *followers* menggunakan *lightweight HTTP request* terlebih dahulu untuk menghemat RAM container, dengan *fallback* ke Headless Chromium (`--no-sandbox`, `--disable-dev-shm-usage`).
 - **Penyimpanan Data:** Pada layanan *free tier* seperti Render, direktori `data_history/` bersifat sementara (*ephemeral*) dan akan kembali ke kondisi awal saat *container restart*.
+
+## Pembaruan Arsitektur & Fitur Terbaru
+
+### 1. Penyimpanan Permanen (Hybrid PostgreSQL + Local JSON)
+- **Cloud / Production (Render):** Menggunakan database **PostgreSQL** (Neon / Supabase) dengan tipe kolom `JSONB` melalui environment variable `DATABASE_URL`. Riwayat harian *followers* dan performa video tidak akan hilang meskipun *container* mengalami *sleep* atau *re-deploy*.
+- **Local Development:** Jika `DATABASE_URL` tidak diatur, aplikasi otomatis menyimpan data ke direktori lokal `data_history/`.
+
+### 2. Analisis Performa Otomatis (`insights`)
+- **Hari Upload Terbaik (*Best Upload Day*):** Menghitung rata-rata *views* berdasarkan hari publikasi (`Senin`–`Minggu`).
+- **Delta Pertumbuhan Follower:** Menghitung selisih kenaikan/penurunan jumlah *followers* antar-snapshot harian secara otomatis.
+- **Deteksi Video Viral Outlier:** Mengidentifikasi video dengan performa di atas 1,8x rata-rata *views* akun.
+
+### 3. Konfigurasi Zona Waktu & Cache
+- Seluruh pencatatan tanggal snapshot dan *timestamp* pembaruan menggunakan zona waktu **WIB (`Asia/Jakarta`)**.
+- Endpoint `/api/*` dilengkapi header `Cache-Control: no-store` untuk mencegah browser menyajikan data lama (*stale cache*).
+
+### Setup Environment Variable (Render)
+Tambahkan variabel berikut pada menu **Environment** di dashboard Render:
+| Key | Keterangan |
+| :--- | :--- |
+| `DATABASE_URL` | *Connection string* PostgreSQL (contoh: `postgresql://user:pass@host/db?sslmode=require`) |
+| `ALLOWED_ORIGIN` | *(Opsional)* Domain custom jika menggunakan domain sendiri |
