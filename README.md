@@ -1,4 +1,8 @@
 # 🌸 Takaneko Analytics
+<img width="959" height="477" alt="image" src="https://github.com/user-attachments/assets/b497c5ca-e753-4ea4-9c06-90972d804979" />
+<img width="959" height="471" alt="image" src="https://github.com/user-attachments/assets/c48929a1-5084-4a32-b62c-fa1a46d3deff" />
+
+
 
 Dashboard analitik performa dan tren TikTok berbasis web yang dirancang untuk memantau akun resmi **Takane no Nadeshiko**, para member, serta akun TikTok publik lainnya. Aplikasi ini mengekstrak metrik video historis, menghitung *moving average* dan *engagement rate*, serta memvisualisasikan pertumbuhan *followers* harian.
 
