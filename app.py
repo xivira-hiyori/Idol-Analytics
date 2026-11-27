@@ -2,6 +2,7 @@ import os
 import re
 import json
 from datetime import datetime
+from zoneinfo import ZoneInfo
 from flask import Flask, render_template, jsonify, request, abort
 import yt_dlp
 from playwright.sync_api import sync_playwright
@@ -236,6 +237,8 @@ def apply_security_headers(response):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    if request.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
     response.headers["Content-Security-Policy"] = (
         "default-src 'self'; "
         "script-src 'self' https://cdn.jsdelivr.net; "
@@ -314,8 +317,9 @@ def api_scrape():
         }), 404
 
     saved = load_saved_data(safe_user)
-    today_str = datetime.now().strftime("%Y-%m-%d")
-    now_iso = datetime.now().strftime("%d %b %Y, %H:%M WIB")
+    now_wib = datetime.now(ZoneInfo("Asia/Jakarta"))
+    today_str = now_wib.strftime("%Y-%m-%d")
+    now_iso = now_wib.strftime("%d %b %Y, %H:%M WIB")
 
     total_recent_views = sum(v["views"] for v in result["videos"])
     avg_er = round(sum(v["er"] for v in result["videos"]) / len(result["videos"]), 2)
