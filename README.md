@@ -1,7 +1,13 @@
 # 🌸 Takaneko Analytics
 <img width="959" height="472" alt="Screenshot 2026-11-28 061808" src="https://github.com/user-attachments/assets/74d032b8-777e-4ae1-809c-470e42860bc6" />
 
-<img width="959" height="475" alt="Screenshot 2026-11-28 061827" src="https://github.com/user-attachments/assets/88cee6dd-5382-4352-8c84-4add481ae561" />
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Render-ff6b9e?style=for-the-badge&logo=render&logoColor=white)](https://idol-analytics.onrender.com/)
+
+Aplikasi web dashboard untuk melacak performa video, *engagement rate*, dan pertumbuhan *followers* TikTok **Takane no Nadeshiko** (Grup & Member) secara *real-time* maupun historis.
+
+🔗 **Live Website:** [https://idol-analytics.onrender.com/](https://idol-analytics.onrender.com/)
+
+> **Catatan:** Karena di-host menggunakan layanan *free tier* Render, server akan masuk mode *sleep* jika tidak diakses selama 15 menit. Saat pertama kali dibuka kembali, harap tunggu sekitar 30–50 detik hingga server aktif.
 
 
 
