@@ -36,6 +36,18 @@ const TRANSLATIONS = {
         chart_er_sub: "Interaksi penggemar per tayangan",
         chart_fol_title: "📅 Riwayat Follower Harian",
         chart_fol_sub: "Tercatat setiap klik tombol perbarui",
+        lb_title: "🏆 Peringkat Semua Member",
+        lb_sub: "Perbandingan performa 8 member aktif berdasarkan data tersimpan",
+        lb_sort_views: "Urutkan: Avg Views",
+        lb_sort_followers: "Urutkan: Followers",
+        lb_sort_er: "Urutkan: Engagement Rate",
+        lb_th_rank: "#",
+        lb_th_member: "Member",
+        lb_th_followers: "Followers",
+        lb_th_avg_views: "Avg Views",
+        lb_th_avg_er: "Avg ER",
+        lb_th_video: "Video",
+        lb_empty: "Belum ada data member tersimpan 🌸",
         table_title: "🎀 Rincian Video Terakhir",
         table_sub: "Klik tombol buka untuk melihat video asli di TikTok",
         sort_newest: "Urutkan: Terbaru",
@@ -93,6 +105,18 @@ const TRANSLATIONS = {
         chart_er_sub: "Fan interaction per view",
         chart_fol_title: "📅 Daily Follower History",
         chart_fol_sub: "Recorded on each update click",
+        lb_title: "🏆 All Members Ranking",
+        lb_sub: "Performance comparison across 8 active members based on saved data",
+        lb_sort_views: "Sort: Avg Views",
+        lb_sort_followers: "Sort: Followers",
+        lb_sort_er: "Sort: Engagement Rate",
+        lb_th_rank: "Rank",
+        lb_th_member: "Member",
+        lb_th_followers: "Followers",
+        lb_th_avg_views: "Avg Views",
+        lb_th_avg_er: "Avg ER",
+        lb_th_video: "Videos",
+        lb_empty: "No saved member data yet 🌸",
         table_title: "🎀 Recent Videos Breakdown",
         table_sub: "Click Open to watch the original video on TikTok",
         sort_newest: "Sort: Newest",
@@ -150,6 +174,18 @@ const TRANSLATIONS = {
         chart_er_sub: "再生あたりのファン反応率",
         chart_fol_title: "📅 日別フォロワー履歴",
         chart_fol_sub: "更新ボタンを押すたびに記録",
+        lb_title: "🏆 全メンバーランキング",
+        lb_sub: "保存データに基づく現役メンバー8名のパフォーマンス比較",
+        lb_sort_views: "並び替え: 平均再生数",
+        lb_sort_followers: "並び替え: フォロワー数",
+        lb_sort_er: "並び替え: エンゲージメント率",
+        lb_th_rank: "順位",
+        lb_th_member: "メンバー",
+        lb_th_followers: "フォロワー",
+        lb_th_avg_views: "平均再生数",
+        lb_th_avg_er: "平均ER",
+        lb_th_video: "動画数",
+        lb_empty: "保存されたメンバーデータがありません 🌸",
         table_title: "🎀 最新動画の詳細一覧",
         table_sub: "「開く」をクリックするとTikTokで元の動画を視聴できます",
         sort_newest: "並び替え: 新着順",
@@ -200,7 +236,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             localStorage.setItem("takaneko_lang", currentLang);
             applyStaticTranslations();
             if (currentDashboardData) renderDashboard(currentDashboardData);
-            if (leaderboardData.length > 0) renderLeaderboardTable(leaderboardData);
+            renderLeaderboardTable(leaderboardData);
         });
     }
     applyStaticTranslations();
@@ -252,6 +288,27 @@ function applyStaticTranslations() {
         chartHeaders[2].querySelector("p").textContent = t("chart_fol_sub");
     }
 
+    // Terjemahan bagian All Members Ranking
+    const lbTitle = document.getElementById("lbTitle");
+    const lbSub = document.getElementById("lbSub");
+    if (lbTitle) lbTitle.textContent = t("lb_title");
+    if (lbSub) lbSub.textContent = t("lb_sub");
+
+    const lbSortOpts = document.querySelectorAll("#lbSortSelect option");
+    if (lbSortOpts[0]) lbSortOpts[0].textContent = t("lb_sort_views");
+    if (lbSortOpts[1]) lbSortOpts[1].textContent = t("lb_sort_followers");
+    if (lbSortOpts[2]) lbSortOpts[2].textContent = t("lb_sort_er");
+
+    const lbThs = document.querySelectorAll("#leaderboardTable thead th");
+    if (lbThs[0]) lbThs[0].textContent = t("lb_th_rank");
+    if (lbThs[1]) lbThs[1].textContent = t("lb_th_member");
+    if (lbThs[2]) lbThs[2].textContent = t("lb_th_followers");
+    if (lbThs[3]) lbThs[3].textContent = t("lb_th_avg_views");
+    if (lbThs[4]) lbThs[4].textContent = t("lb_th_avg_er");
+    if (lbThs[5]) lbThs[5].textContent = t("lb_th_video");
+    if (lbThs[6]) lbThs[6].textContent = t("th_action");
+
+    // Terjemahan bagian Recent Videos Breakdown
     const videoSection = document.getElementById("videoTableBody")?.closest(".table-card");
     const tableHeader = videoSection?.querySelector(".table-header");
     if (tableHeader) {
@@ -693,7 +750,7 @@ function renderLeaderboardTable(items) {
     if (!tbody) return;
 
     if (!items || items.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="empty-state">Belum ada data member tersimpan 🌸</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="empty-state">${t("lb_empty")}</td></tr>`;
         return;
     }
 
