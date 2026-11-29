@@ -283,6 +283,7 @@ async function initApp() {
     const res = await fetch(`/api/config?t=${Date.now()}`);
     appConfig = await res.json();
     renderAccountList(appConfig.accounts);
+    await loadLeaderboard(); // <-- TAMBAHKAN INI
 
     if (appConfig.accounts.length > 0) {
         selectAccount(appConfig.accounts[0]);
@@ -377,6 +378,9 @@ function setupEventListeners() {
             renderVideoTable(currentVideos);
         }
     });
+    document.getElementById("lbSortSelect")?.addEventListener("change", () => {
+        renderLeaderboardTable(leaderboardData);
+    });
 }
 
 async function triggerScrape() {
@@ -397,6 +401,7 @@ async function triggerScrape() {
             showToast(json.message || t("toast_conn_err"));
         } else {
             renderDashboard(json.data);
+            await loadLeaderboard();
             showToast(t("toast_success", { user: currentAccount.username }));
         }
     } catch (err) {
@@ -672,4 +677,55 @@ function showToast(msg) {
     toast.textContent = msg;
     toast.classList.remove("hidden");
     setTimeout(() => toast.classList.add("hidden"), 4000);
+}
+let leaderboardData = [];
+
+async function loadLeaderboard() {
+    try {
+        const res = await fetch(`/api/leaderboard?t=${Date.now()}`);
+        const json = await res.json();
+        if (json.status === "ok") {
+            leaderboardData = json.leaderboard || [];
+            renderLeaderboardTable(leaderboardData);
+        }
+    } catch (err) {
+        console.error("Gagal memuat leaderboard:", err);
+    }
+}
+
+function renderLeaderboardTable(items) {
+    const tbody = document.getElementById("leaderboardTableBody");
+    if (!tbody) return;
+
+    if (!items || items.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="empty-state">Belum ada data member tersimpan 🌸</td></tr>`;
+        return;
+    }
+
+    const sortBy = document.getElementById("lbSortSelect")?.value || "avg_views";
+    const sorted = [...items].sort((a, b) => (b[sortBy] || 0) - (a[sortBy] || 0));
+
+    tbody.innerHTML = sorted.map((m, idx) => {
+        const rankMedal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`;
+        return `
+            <tr>
+                <td><strong>${rankMedal}</strong></td>
+                <td>${escapeHTML(m.icon)} <strong>${escapeHTML(m.name)}</strong> <span class="account-item-user">(@${escapeHTML(m.username)})</span></td>
+                <td>${m.followers > 0 ? Number(m.followers).toLocaleString("id-ID") : "-"}</td>
+                <td>${Number(m.avg_views).toLocaleString("id-ID")}</td>
+                <td><strong>${Number(m.avg_er)}%</strong></td>
+                <td>${Number(m.video_count)}</td>
+                <td><button type="button" class="link-btn" onclick="selectMemberByUsername('${escapeHTML(m.username)}')">Lihat</button></td>
+            </tr>
+        `;
+    }).join("");
+}
+
+function selectMemberByUsername(username) {
+    if (!appConfig) return;
+    const found = appConfig.accounts.find(a => a.username === username);
+    if (found) {
+        selectAccount(found);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
 }
