@@ -35,14 +35,14 @@ DEFAULT_CONFIG = {
     "default_video_limit": 30,
     "accounts": [
         {"id": "official", "name": "Takaneko Official", "username": "takanenofficial", "badge": "Official Group", "icon": "🌸", "color": "#ff6b9e"},
-        {"id": "himeri", "name": "Himeri Momiyama", "username": "himeri_momiyama", "badge": "Captain", "icon": "💙", "color": "#2b58de"},
+        {"id": "himeri", "name": "Himeri Momiyama", "username": "momichan_hime", "badge": "Captain", "icon": "💙", "color": "#2b58de"},
         {"id": "momona", "name": "Momona Matsumoto", "username": "momona.1012", "badge": "Member", "icon": "🎀", "color": "#ffb7c5"},
         {"id": "nao", "name": "Nao Kizuki", "username": "nao_kizuki", "badge": "Member", "icon": "💛", "color": "#ffd32a"},
-        {"id": "su", "name": "Su Suzumi", "username": "su_suzumi", "badge": "Member", "icon": "🩵", "color": "#74b9ff"},
+        {"id": "su", "name": "Su Suzumi", "username": "suu._.suu", "badge": "Member", "icon": "🩵", "color": "#74b9ff"},
         {"id": "momoko", "name": "Momoko Hashimoto", "username": "momoko_hashimoto", "badge": "Member", "icon": "🩷", "color": "#ff6b81"},
         {"id": "saara", "name": "Saara Hazuki", "username": "saara_hazuki", "badge": "Member", "icon": "🤍", "color": "#dfe6e9"},
         {"id": "erisa", "name": "Erisa Higashiyama", "username": "erisahigasiyama", "badge": "Member", "icon": "🧡", "color": "#ff9f43"},
-        {"id": "hina", "name": "Hina Hinahata", "username": "hina_hinahata", "badge": "Member", "icon": "💜", "color": "#a55eea"}
+        {"id": "hina", "name": "Hina Hinahata", "username": "hinatama_18", "badge": "Member", "icon": "💜", "color": "#a55eea"}
     ]
 }
 
