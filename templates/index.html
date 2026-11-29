@@ -185,35 +185,35 @@
             </section>
             <!-- ALL MEMBERS RANKING SECTION -->
             <section class="table-card glass-card">
-                <div class="card-header table-header">
+                <div class="card-header table-header" id="leaderboardHeader">
                     <div>
                         <h3 id="lbTitle">🏆 All Members Ranking</h3>
-                        <p id="lbSub">Perbandingan performa 8 member aktif berdasarkan data tersimpan</p>
+                        <p id="lbSub">Compare performance across all 8 active members</p>
                     </div>
                     <div class="table-controls">
                         <select id="lbSortSelect">
-                            <option value="avg_views">Urutkan: Avg Views</option>
-                            <option value="followers">Urutkan: Followers</option>
-                            <option value="avg_er">Urutkan: Engagement Rate</option>
+                            <option value="avg_views">Sort: Avg Views</option>
+                            <option value="followers">Sort: Followers</option>
+                            <option value="avg_er">Sort: Engagement Rate</option>
                         </select>
                     </div>
                 </div>
                 <div class="table-responsive">
-                    <table>
+                    <table id="leaderboardTable">
                         <thead>
                             <tr>
-                                <th>#</th>
+                                <th>Rank</th>
                                 <th>Member</th>
                                 <th>Followers</th>
                                 <th>Avg Views</th>
                                 <th>Avg ER</th>
-                                <th>Video</th>
-                                <th>Aksi</th>
+                                <th>Videos</th>
+                                <th>Action</th>
                             </tr>
                         </thead>
                         <tbody id="leaderboardTableBody">
                             <tr>
-                                <td colspan="7" class="empty-state">Memuat peringkat member... 🌸</td>
+                                <td colspan="7" class="empty-state">Loading member rankings... 🌸</td>
                             </tr>
                         </tbody>
                     </table>
@@ -284,6 +284,6 @@
 
     <div id="toast" class="toast hidden"></div>
 
-    <script src="{{ url_for('static', filename='js/app.js') }}?v=8"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=9"></script>
 </body>
 </html>
