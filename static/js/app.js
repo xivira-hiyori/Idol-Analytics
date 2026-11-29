@@ -226,11 +226,11 @@ function applyStaticTranslations() {
     if (kpiLabels[5]) kpiLabels[5].textContent = t("insight_growth");
     if (kpiLabels[6]) kpiLabels[6].textContent = t("insight_viral");
 
-    const kpiSubs = document.querySelectorAll(".kpi-grid:first-of-type .kpi-sub");
+    const kpiSubs = document.querySelectorAll(".kpi-grid .kpi-sub");
     if (kpiSubs[2]) kpiSubs[2].textContent = t("kpi_views_max_sub");
     if (kpiSubs[3]) kpiSubs[3].textContent = t("kpi_er_sub");
 
-    const insightSubs = document.querySelectorAll(".kpi-grid:nth-of-type(2) .kpi-sub");
+    const insightSubs = document.querySelectorAll(".insight-grid .kpi-sub");
     if (insightSubs[1]) insightSubs[1].textContent = t("insight_growth_sub");
 
     const chartHeaders = document.querySelectorAll(".charts-grid .card-header");
