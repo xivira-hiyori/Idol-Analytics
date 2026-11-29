@@ -418,6 +418,49 @@ def api_get_data(username):
     return jsonify({"status": "ok", "data": saved})
 
 
+@app.route("/api/leaderboard", methods=["GET"])
+def api_leaderboard():
+    """Mengambil ringkasan metrik semua member aktif untuk perbandingan."""
+    config = load_config()
+    ranking = []
+
+    for acc in config.get("accounts", []):
+        if acc.get("id") == "official":
+            continue  # Fokus perbandingan individu 8 member
+
+        uname = sanitize_username(acc.get("username", ""))
+        if not uname:
+            continue
+
+        saved = load_saved_data(uname)
+        videos = saved.get("videos", [])
+        snapshots = saved.get("daily_snapshots", [])
+        insights = saved.get("insights", {})
+
+        latest_snap = snapshots[-1] if snapshots else {}
+        followers = latest_snap.get("followers", 0)
+        avg_views = round(sum(v["views"] for v in videos) / len(videos)) if videos else 0
+        avg_er = round(sum(v["er"] for v in videos) / len(videos), 2) if videos else 0.0
+
+        ranking.append({
+            "id": acc.get("id"),
+            "name": acc.get("name"),
+            "username": uname,
+            "icon": acc.get("icon", "🎀"),
+            "color": acc.get("color", "#ff6b9e"),
+            "followers": followers,
+            "follower_delta": insights.get("follower_delta", 0),
+            "avg_views": avg_views,
+            "avg_er": avg_er,
+            "video_count": len(videos),
+            "last_updated": saved.get("last_updated")
+        })
+
+    # Urutkan default berdasarkan Avg Views tertinggi
+    ranking.sort(key=lambda x: x["avg_views"], reverse=True)
+    return jsonify({"status": "ok", "leaderboard": ranking})
+
+
 @app.route("/api/scrape", methods=["POST"])
 def api_scrape():
     if not request.is_json:
