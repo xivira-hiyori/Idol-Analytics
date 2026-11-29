@@ -6,6 +6,7 @@ let currentPage = 1;
 let pageSize = 5;
 let charts = { views: null, er: null, followers: null };
 let currentLang = localStorage.getItem("takaneko_lang") || "id";
+let leaderboardData = [];
 
 const TRANSLATIONS = {
     id: {
@@ -47,6 +48,7 @@ const TRANSLATIONS = {
         th_comments: "Komen",
         th_action: "Aksi",
         btn_open: "Buka ↗",
+        btn_view: "Lihat",
         page_prev: "◀ Sebelumnya",
         page_next: "Selanjutnya ▶",
         page_info: "Menampilkan {start}–{end} dari {total} video",
@@ -103,6 +105,7 @@ const TRANSLATIONS = {
         th_comments: "Comments",
         th_action: "Action",
         btn_open: "Open ↗",
+        btn_view: "View",
         page_prev: "◀ Previous",
         page_next: "Next ▶",
         page_info: "Showing {start}–{end} of {total} videos",
@@ -159,6 +162,7 @@ const TRANSLATIONS = {
         th_comments: "コメント",
         th_action: "操作",
         btn_open: "開く ↗",
+        btn_view: "詳細",
         page_prev: "◀ 前へ",
         page_next: "次へ ▶",
         page_info: "{total}本中 {start}–{end}本を表示",
@@ -196,6 +200,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             localStorage.setItem("takaneko_lang", currentLang);
             applyStaticTranslations();
             if (currentDashboardData) renderDashboard(currentDashboardData);
+            if (leaderboardData.length > 0) renderLeaderboardTable(leaderboardData);
         });
     }
     applyStaticTranslations();
@@ -247,7 +252,8 @@ function applyStaticTranslations() {
         chartHeaders[2].querySelector("p").textContent = t("chart_fol_sub");
     }
 
-    const tableHeader = document.querySelector(".table-header");
+    const videoSection = document.getElementById("videoTableBody")?.closest(".table-card");
+    const tableHeader = videoSection?.querySelector(".table-header");
     if (tableHeader) {
         tableHeader.querySelector("h3").textContent = t("table_title");
         tableHeader.querySelector("p").textContent = t("table_sub");
@@ -258,7 +264,7 @@ function applyStaticTranslations() {
     if (sortOpts[1]) sortOpts[1].textContent = t("sort_views");
     if (sortOpts[2]) sortOpts[2].textContent = t("sort_er");
 
-    const ths = document.querySelectorAll("thead th");
+    const ths = videoSection ? videoSection.querySelectorAll("thead th") : [];
     if (ths[0]) ths[0].textContent = t("th_date");
     if (ths[1]) ths[1].textContent = t("th_caption");
     if (ths[2]) ths[2].textContent = t("th_views");
@@ -266,8 +272,10 @@ function applyStaticTranslations() {
     if (ths[4]) ths[4].textContent = t("th_comments");
     if (ths[6]) ths[6].textContent = t("th_action");
 
-    document.getElementById("prevPageBtn").textContent = t("page_prev");
-    document.getElementById("nextPageBtn").textContent = t("page_next");
+    const prevBtn = document.getElementById("prevPageBtn");
+    const nextBtn = document.getElementById("nextPageBtn");
+    if (prevBtn) prevBtn.textContent = t("page_prev");
+    if (nextBtn) nextBtn.textContent = t("page_next");
 
     const loadingSub = document.querySelector("#loadingOverlay p");
     if (loadingSub) loadingSub.textContent = t("loading_sub");
@@ -283,7 +291,7 @@ async function initApp() {
     const res = await fetch(`/api/config?t=${Date.now()}`);
     appConfig = await res.json();
     renderAccountList(appConfig.accounts);
-    await loadLeaderboard(); // <-- TAMBAHKAN INI
+    await loadLeaderboard();
 
     if (appConfig.accounts.length > 0) {
         selectAccount(appConfig.accounts[0]);
@@ -378,6 +386,7 @@ function setupEventListeners() {
             renderVideoTable(currentVideos);
         }
     });
+
     document.getElementById("lbSortSelect")?.addEventListener("change", () => {
         renderLeaderboardTable(leaderboardData);
     });
@@ -666,20 +675,6 @@ function renderVideoTable(videos) {
     nextBtn.disabled = currentPage >= totalPages;
 }
 
-function toggleLoading(show, text = "") {
-    const overlay = document.getElementById("loadingOverlay");
-    if (text) document.getElementById("loadingText").textContent = text;
-    overlay.classList.toggle("hidden", !show);
-}
-
-function showToast(msg) {
-    const toast = document.getElementById("toast");
-    toast.textContent = msg;
-    toast.classList.remove("hidden");
-    setTimeout(() => toast.classList.add("hidden"), 4000);
-}
-let leaderboardData = [];
-
 async function loadLeaderboard() {
     try {
         const res = await fetch(`/api/leaderboard?t=${Date.now()}`);
@@ -715,10 +710,16 @@ function renderLeaderboardTable(items) {
                 <td>${Number(m.avg_views).toLocaleString("id-ID")}</td>
                 <td><strong>${Number(m.avg_er)}%</strong></td>
                 <td>${Number(m.video_count)}</td>
-                <td><button type="button" class="link-btn" onclick="selectMemberByUsername('${escapeHTML(m.username)}')">Lihat</button></td>
+                <td><button type="button" class="link-btn lb-view-btn" data-username="${escapeHTML(m.username)}">${t("btn_view")}</button></td>
             </tr>
         `;
     }).join("");
+
+    tbody.querySelectorAll(".lb-view-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            selectMemberByUsername(btn.dataset.username);
+        });
+    });
 }
 
 function selectMemberByUsername(username) {
@@ -728,4 +729,17 @@ function selectMemberByUsername(username) {
         selectAccount(found);
         window.scrollTo({ top: 0, behavior: "smooth" });
     }
+}
+
+function toggleLoading(show, text = "") {
+    const overlay = document.getElementById("loadingOverlay");
+    if (text) document.getElementById("loadingText").textContent = text;
+    overlay.classList.toggle("hidden", !show);
+}
+
+function showToast(msg) {
+    const toast = document.getElementById("toast");
+    toast.textContent = msg;
+    toast.classList.remove("hidden");
+    setTimeout(() => toast.classList.add("hidden"), 4000);
 }
