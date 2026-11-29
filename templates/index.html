@@ -68,13 +68,13 @@
                         <p class="profile-handle" id="profileHandle">@takanenofficial</p>
                     </div>
                 </div>
-                <div class="sync-status" style="display: flex; align-items: center; gap: 12px;">
-                    <select id="langSelect" aria-label="Pilih Bahasa" style="padding: 4px 10px; border-radius: 20px; border: 1px solid rgba(255,107,158,0.35); background: rgba(255,255,255,0.85); font-family: inherit; font-size: 12px; font-weight: 600; color: #4a4a68; cursor: pointer;">
+                <div class="sync-status">
+                    <select id="langSelect" class="lang-select" aria-label="Pilih Bahasa">
                         <option value="id">🇮🇩 ID</option>
                         <option value="en">🇺🇸 EN</option>
-                        <option value="ja">🇯🇵 日本語</option>
+                       <option value="ja">🇯🇵 日本語</option>
                     </select>
-                    <div style="display: flex; align-items: center; gap: 6px;">
+                    <div class="status-indicator">
                         <span class="status-dot" id="statusDot"></span>
                         <span id="lastUpdatedText">Belum ada data tersimpan</span>
                     </div>
@@ -118,7 +118,7 @@
             </section>
 
             <!-- INSIGHTS CARDS (FITUR ANALISIS BARU) -->
-            <section class="kpi-grid">
+            <section class="insight-grid">
                 <div class="kpi-card glass-card">
                     <div class="kpi-icon lavender">📅</div>
                     <div class="kpi-info">
