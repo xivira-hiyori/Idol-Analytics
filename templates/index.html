@@ -183,7 +183,42 @@
                     </div>
                 </div>
             </section>
-
+            <!-- ALL MEMBERS RANKING SECTION -->
+            <section class="table-card glass-card">
+                <div class="card-header table-header">
+                    <div>
+                        <h3 id="lbTitle">🏆 All Members Ranking</h3>
+                        <p id="lbSub">Perbandingan performa 8 member aktif berdasarkan data tersimpan</p>
+                    </div>
+                    <div class="table-controls">
+                        <select id="lbSortSelect">
+                            <option value="avg_views">Urutkan: Avg Views</option>
+                            <option value="followers">Urutkan: Followers</option>
+                            <option value="avg_er">Urutkan: Engagement Rate</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Member</th>
+                                <th>Followers</th>
+                                <th>Avg Views</th>
+                                <th>Avg ER</th>
+                                <th>Video</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="leaderboardTableBody">
+                            <tr>
+                                <td colspan="7" class="empty-state">Memuat peringkat member... 🌸</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
             <!-- DATA TABLE -->
             <section class="table-card glass-card">
                 <div class="card-header table-header">
@@ -249,6 +284,6 @@
 
     <div id="toast" class="toast hidden"></div>
 
-    <script src="{{ url_for('static', filename='js/app.js') }}?v=7"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=8"></script>
 </body>
 </html>
