@@ -7,7 +7,7 @@
 [![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-JSONB-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 
-Dashboard analitik performa dan tren TikTok berbasis web yang dirancang untuk memantau akun resmi **Takane no Nadeshiko**, para member, serta akun TikTok publik lainnya secara *real-time* maupun historis.
+Dashboard analitik performa dan tren TikTok berbasis web yang dirancang khusus untuk memantau akun resmi **Takane no Nadeshiko**, 8 member aktif, serta akun TikTok publik lainnya secara *real-time* maupun historis.
 
 🔗 **Live Website:** [https://idol-analytics.onrender.com/](https://idol-analytics.onrender.com/)
 
@@ -17,7 +17,8 @@ Dashboard analitik performa dan tren TikTok berbasis web yang dirancang untuk me
 
 ## ✨ Fitur Utama
 
-- **Multi-Account & Custom Lookup:** Daftar akun grup dan member yang sudah terkonfigurasi, ditambah fitur pencarian cepat untuk *username* TikTok publik mana pun.
+- **Multi-Account & Custom Lookup:** Daftar akun grup resmi dan 8 member aktif Takane no Nadeshiko yang sudah terkonfigurasi, ditambah fitur pencarian cepat untuk *username* TikTok publik mana pun.
+- **All Members Ranking (Leaderboard):** Tabel peringkat interaktif untuk membandingkan performa seluruh 8 member aktif secara berdampingan berdasarkan rata-rata *views*, jumlah *followers*, maupun *Engagement Rate*, lengkap dengan tombol navigasi cepat ke profil masing-masing member.
 - **Multi-Language UI (i18n):** Mendukung 3 bahasa sekaligus (**🇮🇩 Indonesia**, **🇺🇸 English**, dan **🇯🇵 日本語**) dengan perpindahan instan di browser tanpa perlu me-reload halaman.
 - **Hybrid Data Extraction:** Menggabungkan `yt-dlp` untuk menarik metadata & statistik video, *lightweight HTTP lookup* untuk hemat RAM, serta **Playwright (Headless Chromium)** sebagai *fallback* pengambilan jumlah *followers*.
 - **Analisis Tren & Insights Otomatis:**
@@ -46,18 +47,15 @@ Dashboard analitik performa dan tren TikTok berbasis web yang dirancang untuk me
 Idol-Analytics/
 ├── static/
 │   ├── css/
-│   │   └── style.css          # Styling responsif & tema glassmorphism
+│   │   └── style.css          # Styling responsif, grid layout & tema glassmorphism
 │   └── js/
-│       └── app.js             # Manajemen state, multi-bahasa (ID/EN/JP), pagination, & Chart.js
+│       └── app.js             # Manajemen state, leaderboard, multi-bahasa (ID/EN/JP), pagination & Chart.js
 ├── templates/
-│   └── index.html             # Template utama dashboard
+│   └── index.html             # Template utama dashboard & tabel peringkat member
 ├── data_history/
 │   └── .gitkeep               # Direktori penyimpanan cache JSON lokal (fallback)
-├── app.py                     # Server Flask, API endpoints, scraper, DB handler & middleware
-├── config.json                # Konfigurasi daftar akun default
-├── Dockerfile                 # Konfigurasi container untuk cloud deployment
-├── requirements.txt           # Daftar dependensi Python
-└── README.md                  # Dokumentasi proyek
+├── app.py                     # Server Flask, API endpoints (/api/leaderboard), scraper, DB handler & middleware
+├── config.json                # Konfigurasi daftar akun grup & 8 member aktif
 ```
 
 ## 🚀 Cara Menjalankan di Lokal
